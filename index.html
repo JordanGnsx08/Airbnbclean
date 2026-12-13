@@ -107,6 +107,9 @@ body.locked #gAdd,body.locked #faqAdd,body.locked [data-g=edit],body.locked [dat
 .plan text{fill:var(--ink);font:700 9.5px "Nunito Sans",sans-serif;text-anchor:middle;letter-spacing:.1px}
 .plan text.sm{font-size:6.5px;font-weight:600;fill:var(--mute);letter-spacing:.3px}
 .plan .pct{font-size:8.5px;font-weight:800;fill:var(--ink)}
+.plan .f,.plan text,.plan .w,.plan .sh,.plan .glass,.plan .door,.plan .win,.plan .winl,.plan .wf,.plan .stair,.plan .well{pointer-events:none}
+.plan .z[data-room]{cursor:pointer}
+.plan .z[data-room]:hover{filter:brightness(.96)}
 .alerts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .alert{border-radius:14px;padding:12px;background:var(--soft);cursor:pointer;border:0;text-align:left;min-height:84px}
 .alert b{display:block;font-size:28px;line-height:1;font-weight:800}
@@ -177,7 +180,7 @@ body.locked #gAdd,body.locked #faqAdd,body.locked [data-g=edit],body.locked [dat
       <text class="sm" x="74" y="152">TV</text>
       <text class="sm" x="184" y="134">Escalier</text>
     </svg>
-    <p class="mute small" style="margin:8px 0 12px">Plan indicatif, pas à l'échelle · pendant le ménage, les pièces se colorent en rose au fil des tâches et passent au vert une fois terminées.</p>
+    <p class="mute small" style="margin:8px 0 12px"><b>Touche une pièce</b> pour voir ce qu'il reste à faire. Pendant le ménage, les pièces se colorent en rose au fil des tâches et passent au vert une fois terminées.</p>
     <button class="btn" style="width:100%" id="homeGo">Commencer le ménage</button>
   </div>
 
@@ -507,6 +510,7 @@ details.faq p{white-space:pre-wrap;margin:8px 0 0 32px}
 <div class="modal" id="gModal" hidden><div class="card stack"><h3>Rubrique du guide</h3><input id="gTitle" placeholder="Titre"><textarea id="gText" rows="7" placeholder="Explique simplement, comme à quelqu'un qui n'est jamais venu."></textarea><div class="row"><button class="btn soft grow" id="gNo">Annuler</button><button class="btn grow" id="gSave">Enregistrer</button></div><button class="x" id="gDel">Supprimer cette rubrique</button></div></div>
 <div class="modal" id="fModal" hidden><div class="card stack"><h3>Question fréquente</h3><input id="fQ" placeholder="La question"><textarea id="fA" rows="6" placeholder="La réponse"></textarea><div class="row"><button class="btn soft grow" id="fNo">Annuler</button><button class="btn grow" id="fSave">Enregistrer</button></div><button class="x" id="fDel">Supprimer cette question</button></div></div>
 <div class="modal" id="cModal" hidden><div class="card stack"><h3>Mettre à jour les codes</h3><label class="small mute" style="font-weight:700">Digicode en bas de l'immeuble<input id="c_immeuble" inputmode="text" autocomplete="off" style="margin-top:4px"></label><label class="small mute" style="font-weight:700">Digicode de la porte<input id="c_porte" inputmode="text" autocomplete="off" style="margin-top:4px"></label><div class="row"><button class="btn soft grow" id="cNo">Annuler</button><button class="btn grow" id="cSave">Enregistrer</button></div></div></div>
+<div class="modal" id="roomModal" hidden><div class="card stack" style="position:relative;max-height:82vh;overflow:auto"><button class="mx" id="roomClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="roomTitle" style="padding-right:44px"></h2><p class="mute small" id="roomSub" style="margin:4px 0 0"></p><div id="roomTasks"></div><button class="btn" id="roomStart" style="width:100%" hidden>Commencer un passage</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -856,7 +860,22 @@ $("deepList").addEventListener("click",e=>{const a=e.target.dataset.act;if(!a)re
   d.last=Date.now();d.by=me||"?";save("gros/"+d.id,strip(d));renderAll();toast("Noté, bien joué !")});
 $("addDeep").onclick=()=>{const n=$("newDeep").value.trim();if(!n)return;const d={id:uid(),name:n,freq:+$("newFreq").value,last:0};S.deep.push(d);save("gros/"+d.id,strip(d));$("newDeep").value="";renderAll()};
 
-function renderAll(){applyLock();if(Array.isArray(S.profils)&&me&&!S.profils.some(p=>p.nom.toLowerCase()===me.toLowerCase())){me="";ls.set("menage-nom","");paintWho();showWho()}if(!$("whoModal").hidden&&!$("whoStep1").hidden)renderWhoList();renderMenage();renderHome();renderPlan();renderGuide();renderCodes();renderStock();renderPb();renderDeep()}
+let roomOpen=null;
+function renderRoom(){
+  if(!roomOpen)return;const r=ROOMS.find(x=>x.k===roomOpen);if(!r)return;
+  const done=current?current.done||{}:{};const left=r.t.filter(t=>!done[t.id]),ok=r.t.filter(t=>done[t.id]);
+  $("roomTitle").textContent=r.n;
+  $("roomSub").textContent=!current?"Aucun ménage en cours. Voici les tâches de cette pièce :":left.length?left.length+" tâche"+(left.length>1?"s":"")+" restante"+(left.length>1?"s":"")+" sur "+r.t.length:"Pièce terminée ✓";
+  $("roomTasks").innerHTML=[...left,...ok].map(t=>`<label class="task${done[t.id]?" on":""}" style="padding:12px 0"><input type="checkbox" data-t="${t.id}"${done[t.id]?" checked":""}${current?"":" disabled"}><span>${esc(t.x)}</span></label>`).join("");
+  $("roomStart").hidden=!!current;
+}
+const closeRoom=()=>{roomOpen=null;$("roomModal").hidden=true};
+$("plan").addEventListener("click",e=>{const el=e.target.closest("[data-room]");if(!el)return;roomOpen=el.dataset.room;renderRoom();$("roomModal").hidden=false});
+$("roomClose").onclick=closeRoom;
+$("roomModal").addEventListener("click",e=>{if(e.target===$("roomModal"))closeRoom()});
+$("roomTasks").addEventListener("change",e=>{const c=e.target;if(!c.dataset.t||!current)return;current.done={...(current.done||{})};if(c.checked)current.done[c.dataset.t]=true;else delete current.done[c.dataset.t];save("passages/"+current.id,strip(current));renderAll()});
+$("roomStart").onclick=()=>{$("startBtn").click();renderAll()};
+function renderAll(){applyLock();if(Array.isArray(S.profils)&&me&&!S.profils.some(p=>p.nom.toLowerCase()===me.toLowerCase())){me="";ls.set("menage-nom","");paintWho();showWho()}if(!$("whoModal").hidden&&!$("whoStep1").hidden)renderWhoList();renderMenage();renderHome();renderPlan();renderGuide();renderCodes();renderStock();renderPb();renderDeep();renderRoom()}
 renderAll();
 if(!me)showWho();
 
