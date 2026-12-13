@@ -186,9 +186,8 @@ body.locked #gAdd,body.locked #faqAdd,body.locked [data-g=edit],body.locked [dat
       <text class="sm" x="184" y="134">Escalier</text>
     </svg>
     <p class="mute small" style="margin:8px 0 12px"><b>Touche une pièce</b> pour voir ce qu'il reste à faire. Pendant le ménage, les pièces se colorent en rose au fil des tâches et passent au vert une fois terminées.</p>
-    <div class="roomChips" id="roomChips"></div>
-    <button class="btn" style="width:100%;margin-top:12px" id="homeGo">Commencer le ménage</button>
-    <p class="mute" style="font-size:11px;margin:8px 0 0;text-align:right">Version 3</p>
+    <button class="btn" style="width:100%" id="homeGo">Commencer le ménage</button>
+    <p class="mute" style="font-size:11px;margin:8px 0 0;text-align:right" id="appVer"></p>
   </div>
 
   <button class="card" id="guideCard" data-go="guide"><span class="ic">?</span><span><b id="guideCardT" style="display:block;font-size:17px">Première fois ici ?</b><span class="mute small" id="guideCardS">Tout ce qu'il faut savoir pour faire le ménage sans aide.</span></span></button>
@@ -518,11 +517,13 @@ details.faq p{white-space:pre-wrap;margin:8px 0 0 32px}
 <div class="modal" id="fModal" hidden><div class="card stack"><h3>Question fréquente</h3><input id="fQ" placeholder="La question"><textarea id="fA" rows="6" placeholder="La réponse"></textarea><div class="row"><button class="btn soft grow" id="fNo">Annuler</button><button class="btn grow" id="fSave">Enregistrer</button></div><button class="x" id="fDel">Supprimer cette question</button></div></div>
 <div class="modal" id="cModal" hidden><div class="card stack"><h3>Mettre à jour les codes</h3><label class="small mute" style="font-weight:700">Digicode en bas de l'immeuble<input id="c_immeuble" inputmode="text" autocomplete="off" style="margin-top:4px"></label><label class="small mute" style="font-weight:700">Digicode de la porte<input id="c_porte" inputmode="text" autocomplete="off" style="margin-top:4px"></label><div class="row"><button class="btn soft grow" id="cNo">Annuler</button><button class="btn grow" id="cSave">Enregistrer</button></div></div></div>
 <div class="modal" id="roomModal" hidden><div class="card stack" style="position:relative;max-height:82vh;overflow:auto"><button class="mx" id="roomClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="roomTitle" style="padding-right:44px"></h2><p class="mute small" id="roomSub" style="margin:4px 0 0"></p><div id="roomTasks"></div><button class="btn" id="roomStart" style="width:100%" hidden>Commencer un passage</button></div></div>
+<div id="updBar" hidden style="position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)"><span style="flex:1;font-weight:700;font-size:14px">Nouvelle version disponible</span><button class="btn" id="updBtn" style="min-height:38px;padding:8px 14px;font-size:14px">Mettre à jour</button></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 {
+const APP_VERSION=4;
 const SB_URL="https://quennvjtewmbuciedfmf.supabase.co";
 const SB_KEY="sb_publishable_g8gAOsZ29rPNdR0U_41xwQ_kdnAOEg3";
 const ROOMS=[
@@ -703,7 +704,6 @@ function renderHome(){
   if(nx){$("nextWhen").textContent=whenTxt(nx.dep);$("nextWhen").classList.toggle("late",dDiff(nx.dep)<0);
     const na=nextArr(nx);$("nextWho").textContent=(nx.who?"Par "+cap(nx.who):"Personne n'est encore prévu")+(na?" · prochains voyageurs le "+fmtSs(na.arr):"");}
   else{$("nextWhen").textContent="Aucune réservation";$("nextWhen").classList.remove("late");$("nextWho").textContent="Ajoute tes réservations dans Planning"}
-  $("roomChips").innerHTML=ROOMS.map(r=>{const k=r.t.filter(t=>done[t.id]).length,all=k===r.t.length;return `<button data-k="${r.k}" class="${current?(all?"done":k?"part":""):""}">${esc(r.n)}<span>${current?(all?"✓":k+"/"+r.t.length):r.t.length}</span></button>`}).join("");
   $("idleNext").textContent=nx?"Prochain ménage : "+whenTxt(nx.dep).toLowerCase()+(nx.who?" · "+cap(nx.who):""):"";
 }
 
@@ -884,7 +884,7 @@ const planTap=e=>{const el=e.target&&e.target.closest?e.target.closest("[data-ro
 $("plan").addEventListener("click",planTap);
 $("plan").addEventListener("touchend",planTap,{passive:false});
 document.querySelectorAll("#plan rect[data-room]").forEach(r=>{r.setAttribute("role","button");r.setAttribute("tabindex","0")});
-$("roomChips").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b)openRoom(b.dataset.k)});
+
 $("roomClose").onclick=closeRoom;
 $("roomModal").addEventListener("click",e=>{if(e.target===$("roomModal"))closeRoom()});
 $("roomTasks").addEventListener("change",e=>{const c=e.target;if(!c.dataset.t||!current)return;current.done={...(current.done||{})};if(c.checked)current.done[c.dataset.t]=true;else delete current.done[c.dataset.t];save("passages/"+current.id,strip(current));renderAll()});
@@ -892,6 +892,14 @@ $("roomStart").onclick=()=>{$("startBtn").click();renderAll()};
 function renderAll(){applyLock();if(Array.isArray(S.profils)&&me&&!S.profils.some(p=>p.nom.toLowerCase()===me.toLowerCase())){me="";ls.set("menage-nom","");paintWho();showWho()}if(!$("whoModal").hidden&&!$("whoStep1").hidden)renderWhoList();renderMenage();renderHome();renderPlan();renderGuide();renderCodes();renderStock();renderPb();renderDeep();renderRoom()}
 renderAll();
 if(!me)showWho();
+
+/* ---------- MISE A JOUR ---------- */
+$("appVer").textContent="Version "+APP_VERSION;
+let newVer=0;
+const checkUpdate=async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j.version>APP_VERSION){newVer=j.version;$("updBar").hidden=false;$("updBar").style.display="flex"}}catch(e){}};
+$("updBtn").onclick=()=>{location.replace(location.pathname+"?v="+(newVer||Date.now()))};
+checkUpdate();setInterval(checkUpdate,5*60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 
 /* ---------- CONNEXION (Supabase) ---------- */
 const timer=setTimeout(()=>{$("status").textContent="La connexion prend du temps… vérifie ton réseau."},10000);
