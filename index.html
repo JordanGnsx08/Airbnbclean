@@ -539,14 +539,14 @@ details.faq p{white-space:pre-wrap;margin:8px 0 0 32px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 {
-const APP_VERSION=6;
+const APP_VERSION=7;
 const SB_URL="https://quennvjtewmbuciedfmf.supabase.co";
 const SB_KEY="sb_publishable_g8gAOsZ29rPNdR0U_41xwQ_kdnAOEg3";
 const ROOMS=[
  {k:"gen",n:"En arrivant",t:["Ouvrir les fenêtres pour aérer","Faire le tour : rien de cassé ni d'oublié par les voyageurs","Vider toutes les poubelles et remettre des sacs"]},
  {k:"chambre",n:"Chambre",t:["Retirer draps, taies et housse de couette","Mettre des draps propres et faire le lit","Vérifier sous le lit et dans les tiroirs","Dépoussiérer la cheminée et la télé","Nettoyer la petite table de chevet","Dépoussiérer la lampe, les cadres et les miroirs","Aspirer puis laver le sol"]},
  {k:"sde",n:"Salle d'eau",t:["Nettoyer la douche et passer la raclette sur la paroi vitrée","Détartrer robinet et pommeau","Lavabo, meuble vasque et miroir sans traces","Lancer une machine avec le linge sale","Laisser la porte du lave-linge entrouverte","Serviettes de douche : 1 grande blanche OU 2 petites grises par voyageur","1 petite serviette pour les mains","Tapis de bain propre","Aspirer puis laver le sol"]},
- {k:"couloir",n:"Couloir",t:["Aspirer puis laver le sol du couloir"]},
+ {k:"couloir",n:"Couloir",t:["Aspirer puis laver le sol du couloir","Nettoyer le miroir si besoin"]},
  {k:"wc",n:"WC",t:["Cuvette, lunette, abattant et chasse d'eau","Papier toilette : 1 rouleau neuf, ou 1 rouleau + 1 entamé","Laver le sol"]},
  {k:"cuisine",n:"Cuisine",t:["Vaisselle propre, sèche et rangée","Plan de travail et plaques de cuisson","Intérieur du micro-ondes","Vider et essuyer le frigo","Évier et robinet","Machine à café : vider les capsules usagées et le bac","Four : vérifier et nettoyer s'il a servi","Façades des placards et poignées","Laver le sol"]},
  {k:"salon",n:"Salon et salle à manger",t:["Canapé-lit : s'il a servi, changer les draps puis le replier","Coussins : vérifier s'ils ont servi (même sans le canapé-lit), puis les ranger dans le panier","Table et chaises essuyées","Dépoussiérer les 2 cheminées et la télé","Dépoussiérer le petit meuble du salon et l'étagère","Tables basses essuyées","Télécommandes propres et à leur place","Aspirer puis laver le sol"]},
@@ -941,9 +941,11 @@ const mkDb=()=>({
   collection:c=>({onSnapshot:(cb,err)=>{const o=cols[c]=cols[c]||{map:new Map(),cbs:[],errs:[]};o.cbs.push(cb);if(err)o.errs.push(err)}})
 });
 const got=new Set();
+const SEED_G=[{"id": "g3a", "ordre": 3.5, "titre": "Plier les serviettes (façon hôtel)", "texte": "1. Étale la serviette à plat, dans la longueur.\n2. Replie un côté jusqu'au milieu.\n3. Replie l'autre côté par-dessus.\n4. Plie en deux.\n5. Plie encore en deux.\n\nPose-les bien empilées, bord plié vers l'avant, au pied du lit ou dans la salle d'eau. Même pliage pour toutes : ça fait propre comme à l'hôtel."}, {"id": "g3b", "ordre": 3.6, "titre": "Astuces ménage", "texte": "• Commence par aérer et lancer la machine : elle tourne pendant que tu fais le reste.\n• Toujours du haut vers le bas : poussière d'abord, sol en dernier.\n• Du sec vers le mouillé : aspirateur avant la serpillière.\n• Pulvérise l'anticalcaire dans la douche en arrivant et laisse agir pendant que tu fais la chambre : ça se rince tout seul ensuite.\n• Vitres et miroirs : nettoyant vitres + chiffon microfibre sec, en Z, sans traces.\n• Lave le sol en reculant vers la sortie pour ne pas marcher dessus.\n• Une éponge pour la cuisine, une autre pour la salle d'eau et les WC : jamais la même.\n• Dernier tour avant de partir : regarde chaque pièce depuis la porte, comme un voyageur qui arrive."}];
 const sub=(col,key)=>db.collection(col).onSnapshot(snap=>{
   clearTimeout(timer);got.add(key);
   S[key]=snap.docs.map(d=>({id:d.id,...d.data()}));
+  if(key==="guide"){try{if(!localStorage.getItem("menage-seed7")){localStorage.setItem("menage-seed7","1");SEED_G.forEach(x=>{if(!S.guide.some(y=>y.id===x.id)){S.guide.push(x);save("guide/"+x.id,strip(x))}})}}catch(e){}}
   if(got.size>=5)$("status").hidden=true;
   renderAll();
 },err=>{clearTimeout(timer);console.error(err);$("status").textContent="Impossible de lire les données partagées."});
