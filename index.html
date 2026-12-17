@@ -187,7 +187,7 @@ body.locked #gAdd,body.locked #faqAdd,body.locked [data-g=edit],body.locked [dat
     </svg>
     <p class="mute small" style="margin:8px 0 12px"><b>Touche une pièce</b> pour voir ce qu'il reste à faire. Pendant le ménage, les pièces se colorent en rose au fil des tâches et passent au vert une fois terminées.</p>
     <button class="btn" style="width:100%" id="homeGo">Commencer le ménage</button>
-    <p class="mute" style="font-size:11px;margin:8px 0 0;text-align:right" id="appVer"></p>
+    <p class="mute" style="font-size:11px;margin:8px 0 0;text-align:right" id="appVer"></p><button class="instLink" id="instOpen" hidden>Installer l'appli sur le téléphone</button>
   </div>
 
   <button class="card" id="guideCard" data-go="guide"><span class="ic">?</span><span><b id="guideCardT" style="display:block;font-size:17px">Première fois ici ?</b><span class="mute small" id="guideCardS">Tout ce qu'il faut savoir pour faire le ménage sans aide.</span></span></button>
@@ -484,6 +484,8 @@ details.faq p{white-space:pre-wrap;margin:8px 0 0 32px}
 .toast.on{opacity:1}
 .mx{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}.mx[hidden]{display:none}.mx svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
 .profs{display:flex;flex-wrap:wrap;gap:8px}.profs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:10px 18px;font-weight:700;min-height:44px;cursor:pointer;font-size:16px}.profs button.on{border-color:var(--acc);color:var(--acc2)}
+.inst{margin:0;padding:0;list-style:none;counter-reset:i}.inst li{counter-increment:i;position:relative;padding:10px 0 10px 44px;border-top:1px solid var(--line);line-height:1.4}.inst li:first-child{border-top:0}.inst li::before{content:counter(i);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:99px;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+.instLink{display:block;margin:10px auto 0;background:none;border:0;color:var(--acc2);font-weight:700;font-size:14px;cursor:pointer;text-decoration:underline}.instLink[hidden]{display:none}
 </style>
 <div class="modal" id="whoModal" hidden>
   <div class="card stack" style="position:relative">
@@ -517,13 +519,27 @@ details.faq p{white-space:pre-wrap;margin:8px 0 0 32px}
 <div class="modal" id="fModal" hidden><div class="card stack"><h3>Question fréquente</h3><input id="fQ" placeholder="La question"><textarea id="fA" rows="6" placeholder="La réponse"></textarea><div class="row"><button class="btn soft grow" id="fNo">Annuler</button><button class="btn grow" id="fSave">Enregistrer</button></div><button class="x" id="fDel">Supprimer cette question</button></div></div>
 <div class="modal" id="cModal" hidden><div class="card stack"><h3>Mettre à jour les codes</h3><label class="small mute" style="font-weight:700">Digicode en bas de l'immeuble<input id="c_immeuble" inputmode="text" autocomplete="off" style="margin-top:4px"></label><label class="small mute" style="font-weight:700">Digicode de la porte<input id="c_porte" inputmode="text" autocomplete="off" style="margin-top:4px"></label><div class="row"><button class="btn soft grow" id="cNo">Annuler</button><button class="btn grow" id="cSave">Enregistrer</button></div></div></div>
 <div class="modal" id="roomModal" hidden><div class="card stack" style="position:relative;max-height:82vh;overflow:auto"><button class="mx" id="roomClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="roomTitle" style="padding-right:44px"></h2><p class="mute small" id="roomSub" style="margin:4px 0 0"></p><div id="roomTasks"></div><button class="btn" id="roomStart" style="width:100%" hidden>Commencer un passage</button></div></div>
+<div class="modal" id="instModal" hidden><div class="card stack" style="position:relative;max-height:86vh;overflow:auto"><button class="mx" id="instClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div style="display:flex;gap:12px;align-items:center;padding-right:44px"><img src="apple-touch-icon.png" alt="" style="width:52px;height:52px;border-radius:12px"><div><h2 style="margin:0">Installe l'appli</h2><p class="mute small" style="margin:2px 0 0">Une icône sur ton écran d'accueil. 30 secondes.</p></div></div>
+<div id="instIos" class="stack">
+<div id="instNotSafari" class="small" hidden style="background:var(--soft);border-radius:12px;padding:10px 12px"><b>Ouvre ce lien dans Safari.</b> Copie l'adresse, colle-la dans Safari, puis suis les étapes.</div>
+<ol class="inst"><li><b>Appuie sur Partager</b> <svg viewBox="0 0 24 24" style="width:20px;height:20px;vertical-align:-4px;stroke:#0a84ff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg><br><span class="mute small">En bas de l'écran dans Safari (en haut sur iPad). Barre cachée ? Fais défiler un peu vers le haut.</span></li>
+<li><b>Fais défiler le menu vers le bas</b></li>
+<li><b>Choisis « Sur l'écran d'accueil »</b> <svg viewBox="0 0 24 24" style="width:20px;height:20px;vertical-align:-4px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li>
+<li><b>Appuie sur « Ajouter »</b><br><span class="mute small">En haut à droite.</span></li>
+<li><b>Ouvre l'icône « Ménage »</b><br><span class="mute small">Sur ton écran d'accueil. Utilise-la à chaque fois.</span></li></ol></div>
+<div id="instAnd" class="stack" hidden>
+<button class="btn" id="instBtn" hidden style="width:100%">Installer maintenant</button>
+<ol class="inst"><li><b>Ouvre le menu ⋮</b><br><span class="mute small">En haut à droite dans Chrome.</span></li>
+<li><b>Choisis « Ajouter à l'écran d'accueil »</b><br><span class="mute small">Ou « Installer l'application ».</span></li>
+<li><b>Confirme</b>, puis ouvre l'icône « Ménage ».</li></ol></div>
+<button class="btn soft" id="instLater" style="width:100%">Plus tard</button></div></div>
 <div id="updBar" hidden style="position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)"><span style="flex:1;font-weight:700;font-size:14px">Nouvelle version disponible</span><button class="btn" id="updBtn" style="min-height:38px;padding:8px 14px;font-size:14px">Mettre à jour</button></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 {
-const APP_VERSION=4;
+const APP_VERSION=5;
 const SB_URL="https://quennvjtewmbuciedfmf.supabase.co";
 const SB_KEY="sb_publishable_g8gAOsZ29rPNdR0U_41xwQ_kdnAOEg3";
 const ROOMS=[
@@ -898,6 +914,18 @@ $("appVer").textContent="Version "+APP_VERSION;
 let newVer=0;
 const checkUpdate=async()=>{try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j.version>APP_VERSION){newVer=j.version;$("updBar").hidden=false;$("updBar").style.display="flex"}}catch(e){}};
 $("updBtn").onclick=()=>{location.replace(location.pathname+"?v="+(newVer||Date.now()))};
+
+{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const safari=ios&&!/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Snapchat|Line\//.test(ua);
+let dp=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("instBtn").hidden=false});
+const showInst=()=>{$("instIos").hidden=and;$("instAnd").hidden=!and;$("instNotSafari").hidden=!ios||safari;$("instModal").hidden=false};
+const hideInst=()=>{$("instModal").hidden=true;try{localStorage.setItem("menage-inst","1")}catch(e){}};
+$("instClose").onclick=hideInst;$("instLater").onclick=hideInst;
+$("instModal").addEventListener("click",e=>{if(e.target.id==="instModal")hideInst()});
+$("instBtn").onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;hideInst()};
+$("instOpen").onclick=showInst;
+if(!standalone&&(ios||and)){$("instOpen").hidden=false;let seen=null;try{seen=localStorage.getItem("menage-inst")}catch(e){}if(!seen)setTimeout(showInst,900)}}
 checkUpdate();setInterval(checkUpdate,5*60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
 
