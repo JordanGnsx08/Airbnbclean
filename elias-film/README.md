@@ -15,3 +15,11 @@ python3 sound.py work/score.wav
 OUT=work python3 render.py still 7.8 41  # check single moments
 OUT=work python3 render.py movie work/elias.mp4 work/score.wav
 ```
+
+Vertical (TikTok, 1080×1920) with the "Jordan Film" end card:
+
+```
+export FORMAT=vertical SIGN=1            # drop SIGN for the 60 s version without text
+python3 sound.py work/sign.wav sign
+OUT=work python3 render.py movie work/tiktok.mp4 work/sign.wav
+```

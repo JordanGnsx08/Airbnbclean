@@ -3,14 +3,15 @@ from cast import *
 from shots_a import street_sky, dust
 
 # ================================================== 6-7. terrace at night ===
-SX = (300, 575, 850, 1125)           # the four of them
-SY, SS = 800, 1.38
+SX = V((610, 843, 1077, 1310), (300, 575, 850, 1125))           # the four of them
+SY, SS = 800, V(1.16, 1.38)
+Q = SS / 1.38
 TINT = ((74, 80, 98), (92, 97, 112), (66, 72, 92), (84, 90, 106))
-EX, EY, ES = 1590, 648, .72
+EX, EY, ES = V((960, 1270, 1.12), (1590, 648, .72))      # tall frame: he sits in front, back turned to them
 
 
 def terrace_bg(c):
-    painted_sky(c, [(0, NIGHT0), (.4, NIGHT1), (.75, NIGHT2), (1, NIGHT3)], -260, W + 260, -260, H + 260, 16, 260, 6)
+    painted_sky(c, [(0, NIGHT0), (.4, NIGHT1), (.75, NIGHT2), (1, NIGHT3)], -260, W + 260, *ext(260), 16, 260, 6)
     r = np.random.default_rng(15); x = -260
     while x < W + 260:
         w = r.uniform(80, 190); h = r.uniform(60, 260)
@@ -44,7 +45,7 @@ def string_lights(c, u):
 
 def table(c, sh=None):
     top = A([(40, 806), (1880, 800), (2060, 922), (-140, 930)])
-    fill(c, A([(-140, 926), (2060, 918), (2060, 1400), (-140, 1400)]), (128, 134, 150), 1, 2, 5, 1.3, 26)
+    fill(c, A([(-140, 926), (2060, 918), (2060, BOT), (-140, BOT)]), (128, 134, 150), 1, 2, 5, 1.3, 26)
     fill(c, top, (176, 178, 184), 1, 2, 6, 1.3, 20)
     for i in range(13):
         x = -100 + i * 175
@@ -63,7 +64,7 @@ def table(c, sh=None):
             shape(c, [(x - 17, y - 46), (x + 17, y - 46), (x + 13, y), (x - 13, y)], (104, 114, 140), 4.5, INK, 80 + i, closed_smooth=False)
             ink(c, [(x - 13, y - 28), (x + 13, y - 28)], 3, INK, .7)
     # the untouched glass in front of Elias
-    x, y = 1440, 868
+    x, y = V(1290, 1440), 868
     shape(c, [(x - 17, y - 46), (x + 17, y - 46), (x + 13, y), (x - 13, y)], (150, 156, 170), 4.5, INK, 99, closed_smooth=False)
 
 
@@ -100,18 +101,18 @@ def smokers(c, u, K=(0, 0, 0, 0), open_=(0, 0, 0, 0), sing=1.):
     reach = []
     for n, (a, b, o) in enumerate(ARMS):                      # arms, behind the neighbour's back
         al = 1 - ss(max(K[a], K[b]), .0, .5); ph = (u - o) % 1; h = slap(ph); d = 1 if b > a else -1
-        sh = (pos[a][0] + d * 96, pos[a][1] - 190); tip = (pos[b][0] + d * 132, pos[b][1] - 250)
-        hand = (tip[0] + d * 10 * h, tip[1] - 118 * h); el = ik(sh, (hand[0], hand[1] + 10), 190, 190, -d if h > .2 else -d)
+        sh = (pos[a][0] + d * 96 * Q, pos[a][1] - 190 * Q); tip = (pos[b][0] + d * 132 * Q, pos[b][1] - 250 * Q)
+        hand = (tip[0] + d * 10 * h, tip[1] - 118 * Q * h); el = ik(sh, (hand[0], hand[1] + 10), 190, 190, -d if h > .2 else -d)
         reach.append((al, d, hand, tip, ph, sh, el))
         if al > .01:
             with group(c, al):
-                arm = limb([sh, (lerp(sh[0], hand[0], .6), lerp(sh[1], hand[1], .35) + 20), (hand[0] - d * 8, hand[1] + 8)], [80, 70, 48])
+                arm = limb([sh, (lerp(sh[0], hand[0], .6), lerp(sh[1], hand[1], .35) + 20), (hand[0] - d * 8, hand[1] + 8)], [80 * Q, 70 * Q, 48 * Q])
                 fill(c, arm, mix(TINT[a], INK, .12), 1, 1.5, 790 + n); outline(c, arm, 5, INK, .9, 4, 795 + n)
     for i in (0, 3, 1, 2):
         x, y = pos[i]; k = K[i]; flip = 1 if i < 3 else 1
         col = mix(TINT[i], (44, 47, 60), k)
         # smoke leaves them continuously
-        wisps(c, x, y - 420, u + i * 3.1, 9, 170, 270, mix(col, HAZE, .3), .62, 700 + i)
+        wisps(c, x, y - 420 * Q, u + i * 3.1, 9, 170, 270, mix(col, HAZE, .3), .62, 700 + i)
         with at(c, x, y, SS):
             fl = math.cos((u - i * .04) * 2 * math.pi)          # down-stroke lands on the beat
             wing(c, -70, -215, -1, open_[i], fl, mix(col, INK, .25), 720 + i * 60, .80)
@@ -131,12 +132,11 @@ def smokers(c, u, K=(0, 0, 0, 0), open_=(0, 0, 0, 0), sing=1.):
             if k < .45:
                 mouth(c, 6 * (1 if i < 2 else -1), -272, chant(u, i) * sing, 18, PAPER, 1 - k * 2.2)
         if 0 < k < 1:
-            wisps(c, x, y - 120, u * 2 + i, 9, 300, 420, mix(col, HAZE, .2), .7 * tr, 780 + i)
+            wisps(c, x, y - 120, u * 2 + i, 9, 300 * Q, 420 * Q, mix(col, HAZE, .2), .7 * tr, 780 + i)
     for n, (a, b, o) in enumerate(ARMS):                      # hands, in front of the shoulders
         al, d, hand, tip, ph, sh, el = reach[n]
         if al <= .01: continue
-        with group(c, al):
-            col = mix(TINT[a], HAZE, .32)
+        with group(c, al), at(c, hand[0] * (1 - Q), hand[1] * (1 - Q), Q):
             col = mix(TINT[a], HAZE, .16)
             # open palm resting on the shoulder, fingers pointing away
             hd = cr([(hand[0] - d * 34, hand[1] + 4), (hand[0] - d * 26, hand[1] + 19), (hand[0] + d * 6, hand[1] + 24), (hand[0] + d * 34, hand[1] + 24),
@@ -152,25 +152,26 @@ def smokers(c, u, K=(0, 0, 0, 0), open_=(0, 0, 0, 0), sing=1.):
                 ink(c, [(tip[0] + r0 * math.cos(an), tip[1] + r0 * math.sin(an)), (tip[0] + r1 * math.cos(an), tip[1] + r1 * math.sin(an))], 8 * (1 - e) + 2, PAPER2, .9 * (1 - e) * al, .1, .5, seed=810 + q)
 
 
-def terrace(c, u, fx, fy, z, K=(0,) * 4, op=(0,) * 4, shade=0., sh=None, blink=0., sing=1.):
+def terrace(c, u, fx, fy, z, K=(0,) * 4, op=(0,) * 4, over=None, sh=None, blink=0., sing=1.):
     x, y = fx - W / 2, fy - H / 2
     with cam(c, x, y, z, .35): drawbg(c, 'ter_bg', terrace_bg, m=260)
     with cam(c, x, y, z, .75): drawbg(c, 'ter_rail', terrace_rail, m=260); string_lights(c, u)
     with cam(c, x, y, z, 1.):
         smokers(c, u, K, op, sing)
+        if VERT: table(c, sh)
         with at(c, EX, EY, ES):
             elias_front(c, look=-.35, breath=math.sin(u * 2), blink=blink, sway=3 * math.sin(u))
-        table(c, sh)
-        if shade: sh and None
+        if not VERT: table(c, sh)
+        if over: over()
 
 
 def shot6(c, u):
     bl = 1 if (1.9 < u < 2.05 or 6.45 < u < 6.6) else 0
-    if u < 3 - 1e-6:   terrace(c, u, 960 + 14 * u, 540, 1.0 + .012 * u, blink=bl)
-    elif u < 5 - 1e-6: terrace(c, u, 712 + 14 * (u - 3), 530, 1.85 + .03 * (u - 3))
-    elif u < 5.5 - 1e-6: terrace(c, u, SX[1] + 10, 455, 3.5)
-    elif u < 6 - 1e-6: terrace(c, u, SX[2] - 10, 455, 3.5)
-    else:              terrace(c, u, 1400 + 30 * (u - 6), 600, 1.72 + .05 * (u - 6), blink=bl)
+    if u < 3 - 1e-6:   terrace(c, u, V(960, 960 + 14 * u), V(735, 540), 1.0 + .012 * u, blink=bl)
+    elif u < 5 - 1e-6: terrace(c, u, V(945, 712) + 14 * (u - 3), V(600, 530), V(1.62, 1.85) + .03 * (u - 3))
+    elif u < 5.5 - 1e-6: terrace(c, u, SX[1] + V(0, 10), V(540, 455), V(2.7, 3.5))
+    elif u < 6 - 1e-6: terrace(c, u, SX[2] - V(0, 10), V(540, 455), V(2.7, 3.5))
+    else:              terrace(c, u, V(960, 1400 + 30 * (u - 6)), V(960, 600), V(1.42, 1.72) + .05 * (u - 6), blink=bl)
 
 
 # -------------------------------------------------- 7b. shadows on the table
@@ -197,20 +198,20 @@ def vshadow(c, off, g, flap, sc, sd, a=.62):
 
 
 def dining_bg(c):
-    painted_sky(c, [(0, NIGHT1), (.45, NIGHT2), (1, NIGHT3)], -260, W + 260, -260, H + 260, 26, 240, 7)
+    painted_sky(c, [(0, NIGHT1), (.45, NIGHT2), (1, NIGHT3)], -260, W + 260, *ext(260), 26, 240, 7)
     r = np.random.default_rng(5)
     for i in range(9):
         x = -200 + i * 290
         ink(c, [(x, -260), (x + 4, 300), (x, 700)], 6, INK, .45, .02, .02, seed=i + 1)
-    fill(c, A([(-260, 700), (W + 260, 700), (W + 260, 1400), (-260, 1400)]), (27, 35, 60), 1, 2, 12)
+    fill(c, A([(-260, 700), (W + 260, 700), (W + 260, BOT), (-260, BOT)]), (27, 35, 60), 1, 2, 12)
 
 
 def long_table(c):
-    t = A([(660, 620), (1260, 620), (2260, 1190), (-340, 1190)])
+    t = A(V([(660, 620), (1260, 620), (3216, 1735), (-1296, 1735)], [(660, 620), (1260, 620), (2260, 1190), (-340, 1190)]))
     fill(c, t, (190, 190, 192), 1, 2, 5, 1.4, 24)
     with clip(c, t):
         for i in range(16):
-            y = 625 + 565 * (i / 16) ** 1.8
+            y = 625 + V(980, 565) * (i / 16) ** 1.8
             dry(c, [(100, y), (960, y + 6), (1820, y)], 10 + i * 3, NIGHT4 if i % 2 else PAPER, .11, 8, 70 + i, smooth=True)
     outline(c, t, 8, INK, 1, 6, 7)
 
@@ -220,12 +221,24 @@ def shot7(c, u):
         K = [ss(u, .15 + .3 * j, 1.05 + .3 * j) for j in (0, 1, 2, 3)]
         op = [ss(u, 1.0 + .28 * j, 1.8 + .28 * j) for j in (0, 1, 2, 3)]
 
+        def over():                                          # tall frame: they fall down the cloth and onto him
+            for j in range(4):
+                g = ss(u, 1.0 + .2 * j, 2.95)
+                if g <= 0: continue
+                fl = math.cos(u * 2 * math.pi - j * .4)
+                p, _, _ = resample(cr([(x, v + fl * .09 * abs(x) ** 1.3 * (abs(x) > .2)) for x, v in VSH], True, 5), .02, True)
+                k = np.clip(p[:, 1], -.3, 1.1)
+                q = np.stack([SX[j] + (960 - SX[j]) * .55 * k * g + p[:, 0] * lerp(170, 330, g) * (.55 + .45 * k), 806 + (p[:, 1] + .02) * 800 * g], 1)
+                q[:, 1] = np.maximum(q[:, 1], 806)
+                fill(c, q, (9, 12, 26), .42 * ss(g, 0, .3), 4, 30 + j, .3, 14)
+
         def sh():
+            if VERT: return
             for j in range(4):                               # shadows slide over the cloth toward him
                 g = ss(u, .9 + .2 * j, 3.0)
                 x0 = SX[j]; x1 = lerp(x0 + 60, 1500 + 90 * j, g)
                 fill(c, A([(x0 - 130, 800), (x0 + 130, 800), (x1 + 120, 880), (x1 + 260, 868), (x1 + 180, 902), (x1 + 300, 922), (x1, 930), (x0 - 60, 930)]), (14, 18, 38), .5 * ss(g, 0, .3), 4, 30 + j, .3)
-        terrace(c, u, 960 + 20 * u, 540, 1.03 + .02 * u, K, op, sh=sh, sing=1 - ss(u, 0, .6))
+        terrace(c, u, V(960, 960 + 20 * u), V(735, 540), 1.03 + .02 * u, K, op, sh=sh, over=over if VERT else None, sing=1 - ss(u, 0, .6))
     else:
         v = u - 3; g = ss(v, -.5, 2.7)
         z = 1.0 + .10 * ss(v, 0, 3)
@@ -239,7 +252,7 @@ def shot7(c, u):
                 shape(c, [(x + 90, 640), (x + 112, 640), (x + 109, 672), (x + 93, 672)], (120, 128, 150), 4, INK, 14, closed_smooth=False)
             vshadow(c, -.55, lerp(.25, 1.0, ss(v, -.6, 2.6)), fl, .46, 41, .5)
             vshadow(c, .58, lerp(.20, .97, ss(v, -.3, 2.8)), math.cos((v - .06) * 2 * math.pi), .46, 42, .5)
-            vshadow(c, .0, lerp(.30, 1.92, ss(v, -.5, 2.5)), fl, lerp(.8, 1.15, ss(v, .6, 2.4)), 43, .74)
+            vshadow(c, .0, lerp(.30, 1.92, ss(v, -.5, 2.5)), fl, lerp(V(.66, .8), V(.70, 1.15), ss(v, .6, 2.4)), 43, .74)
             d = ss(v, 1.4, 2.8)                              # his two dots stay
             if d > 0:
                 with at(c, 960, 452, .80):
@@ -248,8 +261,8 @@ def shot7(c, u):
                         eye(c, -36, ey, 8.2, 0, mix(INK, PAPER, d)); eye(c, 36, ey, 8.2, 0, mix(INK, PAPER, d))
         # the birds themselves frame us, black against the cloth
         with cam(c, 0, 0, z, 1.8):
-            for s, x in ((1, 90), (-1, 1830)):
-                with at(c, x, 1130, 1.9, sx=1.9 * s):
+            for s, x in ((1, V(500, 90)), (-1, V(1420, 1830))):
+                with at(c, x, V(1420, 1130), V(1.45, 1.9), sx=V(1.45, 1.9) * s):
                     wing(c, 40, -230, 1, .72, fl, (17, 20, 32), 900 + s * 100, .7)
                     wing(c, -60, -230, -1, .72, fl, (17, 20, 32), 1200 + s * 100, .7)
                     p = morph(1, 1, math.sin(v * 3)); fill(c, p, (20, 23, 35), 1, 2, 950 + s); outline(c, p, 5, INK, 1, 5, 952 + s)
@@ -258,28 +271,30 @@ def shot7(c, u):
 
 
 # ======================================================== 8. faint angels ===
-ANG = ((1130, 262, .62), (1290, 172, .74), (1462, 214, .84), (1642, 158, .70), (1770, 268, .58))
+ANG = V(((690, 40, .66), (826, -70, .78), (985, -20, .9), (1140, -95, .74), (1262, 20, .62)), ((1130, 262, .62), (1290, 172, .74), (1462, 214, .84), (1642, 158, .70), (1770, 268, .58)))
+AX, AY = V((985, 0), (1450, 215))
+FY = V(60, 250)
 
 
 def s8_sky(c):
-    painted_sky(c, [(0, NIGHT0), (.4, NIGHT1), (.72, NIGHT2), (.92, NIGHT3), (1, NIGHT3)], -260, W + 260, -260, H + 260, 36, 280, 6)
+    painted_sky(c, [(0, NIGHT0), (.4, NIGHT1), (.72, NIGHT2), (.92, NIGHT3), (1, NIGHT3)], -260, W + 260, *V((-640, 1640), (-260, H + 260)), 36, 280, 6)
     r = np.random.default_rng(12)
-    for i in range(60):
-        fill(c, blob(r.uniform(-100, W + 100), r.uniform(-60, 700), r.uniform(1, 2.8), seed=i), PAPER, r.uniform(.2, .6), .2, tex=0, step=2)
+    for i in range(V(130, 60)):
+        fill(c, blob(r.uniform(-100, W + 100), r.uniform(V(-600, -60), 700), r.uniform(1, 2.8), seed=i), PAPER, r.uniform(.2, .6), .2, tex=0, step=2)
 
 
 def s8_ground(c):
-    fill(c, cr([(-300, 960), (200, 930), (700, 948), (1300, 912), (1800, 940), (2300, 920), (2300, 1400), (-300, 1400)], True), (25, 32, 54), 1, 2, 3)
+    fill(c, cr([(-300, 960), (200, 930), (700, 948), (1300, 912), (1800, 940), (2300, 920), (2300, BOT), (-300, BOT)], True), (25, 32, 54), 1, 2, 3)
     ink(c, [(-300, 962), (200, 932), (700, 950), (1300, 914), (1800, 942), (2300, 922)], 8, INK, 1, .01, .01, smooth=True)
     r = np.random.default_rng(3)
     for i in range(70):
-        x = r.uniform(-200, W + 200); y = 950 + r.uniform(0, 150); s = .6 + (y - 950) / 120
+        x = r.uniform(-200, W + 200); y = 950 + r.uniform(0, V(420, 150)); s = .6 + (y - 950) / V(260, 120)
         for q in (-1, 0, 1):
             ink(c, [(x + q * 5, y), (x + q * 9, y - 16 * s), (x + q * 18, y - 30 * s)], 5 * s, mix(NIGHT2, INK, r.uniform(0, .7)), 1, .02, .7, smooth=True)
 
 
 def angels(c, u, a, k=1.):
-    glow(c, 1450, 220, 520, .30 * a, seed=20, sq=.5)
+    glow(c, AX, AY + 5, 520, .30 * a, seed=20, sq=.5)
     for i, (x, y, s) in enumerate(ANG):
         aa = a * (.72 + .18 * math.sin(u * 1.6 + i * 2))
         with at(c, x, y + 9 * math.sin(u * 1.5 + i * 1.7) + 50 * s, s * k):
@@ -288,17 +303,17 @@ def angels(c, u, a, k=1.):
     # the song: rings that thin out long before they arrive
     for i in range(5):
         p = ((u * .28 + i / 5) % 1); r = 130 + 520 * p
-        ink(c, [(1450 + 1.25 * r * math.cos(q), 215 + r * .9 * math.sin(q)) for q in np.linspace(1.75, 2.75, 12)], 4.5 * (1 - p) + 1, GOLD, .50 * a * (1 - p) ** 1.7 * ss(p, 0, .1), .3, .3, seed=30 + i)
+        ink(c, [(AX + 1.25 * r * math.cos(q), AY + r * .9 * math.sin(q)) for q in np.linspace(V(1.25, 1.75), V(2.1, 2.75), 12)], 4.5 * (1 - p) + 1, GOLD, .50 * a * (1 - p) ** 1.7 * ss(p, 0, .1), .3, .3, seed=30 + i)
 
 
-def feathers(c, u, n, y1, y2, x0=900, x1=1800, sc=.5, sp=70, sd=5):
+def feathers(c, u, n, y1, y2, x0=V(800, 900), x1=V(1420, 1800), sc=.5, sp=70, sd=5):
     r = np.random.default_rng(sd)
     for i in range(n):
         ph = r.uniform(0, 1); x = r.uniform(x0, x1); s = sc * r.uniform(.7, 1.2); v = sp * r.uniform(.8, 1.3); w = r.uniform(0, 6.28)
-        y = 250 + ((u * v / (y2 - 200) + ph) % 1) * (y2 - 250)
+        y = FY + ((u * v / (y2 - FY + 50) + ph) % 1) * (y2 - FY)
         g = ss(y, y1, y2 - 30)
         if g > .97: continue
-        feather(c, x - (y - 250) * .55 + 46 * math.sin(u * 1.6 + w), y + 8 * math.cos(u * 3.2 + w), s, 60 * math.cos(u * 1.6 + w) + 70, .9 * (1 - g * .6), mix(GOLD, (150, 150, 158), ss(g, .3, 1)) if g > .3 else GOLD, g, i + 1)
+        feather(c, x - (y - FY) * V(.28, .55) + 46 * math.sin(u * 1.6 + w), y + 8 * math.cos(u * 3.2 + w), s, 60 * math.cos(u * 1.6 + w) + 70, .9 * (1 - g * .6), mix(GOLD, (150, 150, 158), ss(g, .3, 1)) if g > .3 else GOLD, g, i + 1)
 
 
 def shot8(c, u):
@@ -310,11 +325,11 @@ def shot8(c, u):
             angels(c, u, .86); feathers(c, u + 3, 13, 480, 800)
         with cam(c, 0, y, z, 1):
             drawbg(c, 's8_gr', s8_ground, m=260)
-            with at(c, 470, 985, .46): elias_back(c, math.sin(u * 2), .5)
+            with at(c, V(900, 470), 985, V(.52, .46)): elias_back(c, math.sin(u * 2), .5)
     else:
         v = u - 3; z = 1 + .04 * v / 3
         with cam(c, 0, -20, z, .2): drawbg(c, 's8_sky', s8_sky, m=260)
-        with cam(c, 60, -30, z, .4):
+        with cam(c, V(560, 60), V(-260, -30), z, .4):
             angels(c, u, .62 * (1 - ss(v, 1.2, 2.9)), .72)
             with group(c, 1 - ss(v, 1.7, 2.8)): feathers(c, u + 9, 7, 380, 640, sc=.42, sd=8)
         with cam(c, 0, 0, z, 1):
@@ -334,24 +349,24 @@ def shot8(c, u):
 # ============================================ 9. carrying the house ========
 def s9_far(c):
     r = np.random.default_rng(31)
-    fill(c, cr([(-300, 850), (100, 760), (520, 800), (900, 730), (1300, 790), (1700, 735), (2300, 800), (2700, 760), (3200, 1300), (-300, 1300)], True), (15, 21, 42), 1, 2, 3)
+    fill(c, cr([(-300, 850), (100, 760), (520, 800), (900, 730), (1300, 790), (1700, 735), (2300, 800), (2700, 760), (3200, BOT), (-300, BOT)], True), (15, 21, 42), 1, 2, 3)
 
 
 def shot9(c, u):
     beat = heartbeat(u, 1.); X = u * 255
     c.clear(rgba((8, 11, 24)))
     with cam(c, 0, 0, 1 + .02 * u / 7, .2):
-        drawbg(c, 's9_sky', lambda c: painted_sky(c, [(0, (8, 11, 24)), (.5, (13, 19, 40)), (1, (22, 31, 60))], -260, W + 260, -260, H + 260, 46, 240, 5), m=260)
+        drawbg(c, 's9_sky', lambda c: painted_sky(c, [(0, (8, 11, 24)), (.5, (13, 19, 40)), (1, (22, 31, 60))], -260, W + 260, *ext(260), 46, 240, 5), m=260)
     # ------------- the eye
     o = ss(u, 1.45, 2.9)
     if 4.98 < u < 5.3: o *= abs(math.cos((u - 4.98) / .32 * math.pi)) ** .8
     a = ss(u, 1.2, 2.2)
-    ex, ey = 1290 - .02 * X, 372
+    ex, ey = V(985, 1290) - .02 * X, V(56, 372)
     if a > 0:
         w, h = 560, 232 * o
         up = cr([(-w, 34), (-w * .55, 20 - h * .82), (0, 10 - h * 1.12), (w * .55, 26 - h * .80), (w * 1.04, 66)], n=14)
         dn = cr([(w * 1.04, 66), (w * .5, 52 + h * .62), (0, 44 + h * .86), (-w * .52, 40 + h * .60), (-w, 34)], n=14)
-        with at(c, ex, ey), group(c, a):
+        with at(c, ex, ey, V(.80, 1)), group(c, a):
             for i in range(26):                              # dark built from hatching around it
                 q = i / 26 * 6.283
                 p0 = (w * 1.12 * math.cos(q), 40 + (h + 60) * 1.15 * math.sin(q)); p1 = (w * 1.40 * math.cos(q + .10), 40 + (h + 60) * 1.75 * math.sin(q + .10))
@@ -360,7 +375,7 @@ def shot9(c, u):
                 s = np.vstack([up, dn])
                 fill(c, s, (134, 142, 162), 1, 2, 4, 1.5)
                 with clip(c, s):
-                    lx = lerp(40, -170, ss(u, 2.4, 3.4)) + 26 * math.sin(u * 1.1); ly = 78
+                    lx = lerp(40, V(-10, -170), ss(u, 2.4, 3.4)) + 26 * math.sin(u * 1.1); ly = lerp(78, V(135, 78), ss(u, 2.4, 3.4))
                     ir = blob(lx, ly, 178, 178, .02, 6, 14)
                     fill(c, ir, NIGHT2, 1, 1, 7); 
                     r = np.random.default_rng(3)
@@ -389,14 +404,14 @@ def shot9(c, u):
         x = (i * 340 - X * .62) % 5440 - 400
         if -100 < x < W + 100:
             with at(c, x, 868, 1, [-8, 5, 14, -3][i % 4]): shape(c, [(-7, 6), (-6, -120), (6, -122), (7, 6)], (30, 36, 58), 5, INK, 400 + i, closed_smooth=False)
-    fill(c, A([(-60, 858), (700, 850), (W + 60, 856), (W + 60, H + 60), (-60, H + 60)]), (24, 31, 53), 1, 1.5, 12, 1.4, 24)
+    fill(c, A([(-60, 858), (700, 850), (W + 60, 856), (W + 60, BOT), (-60, BOT)]), (24, 31, 53), 1, 1.5, 12, 1.4, 24)
     ink(c, [(-60, 858), (700, 850), (W + 60, 856)], 7, INK, 1, .01, .01)
-    gx, gy = 640, 968
+    gx, gy = V(1030, 640), 968
     for i, (rx, ry, al) in enumerate(((560, 98, .16), (400, 70, .20), (250, 44, .24))):
         with eroded(c, .30, 'streak', 1.2, -X % 1024 + i * 90, 40 * i, 3):
             fill(c, blob(gx - 110, gy, rx * (1 + .03 * beat), ry, .04, 13 + i), GOLD, al * 1.5, 2, 14 + i, 0, 14)
-    for i in range(40):
-        y = 880 + (i * 53 % 200); d = .7 + (y - 880) / 300; x = (i * 211.7 - X * d) % (W + 500) - 250; L = 60 + i * 37 % 160
+    for i in range(V(84, 40)):
+        y = 880 + (i * 53 % V(520, 200)); d = .7 + (y - 880) / 300; x = (i * 211.7 - X * d) % (W + 500) - 250; L = 60 + i * 37 % 160
         if i % 4: dry(c, [(x, y), (x + L / 2, y + 3), (x + L, y)], 13, mix(NIGHT0, NIGHT3, (i % 5) / 4), .5, 4, 420 + i)
         else:
             for q in (-1, 0, 1): ink(c, [(x + q * 5, y), (x + q * 8 - 4, y - 16), (x + q * 15 - 9, y - 30)], 5, NIGHT3, .9, .02, .7, smooth=True, seed=440 + i * 3 + q)
@@ -419,16 +434,16 @@ def shot9(c, u):
 
 # =============================================== 10. flower and candle =====
 def s10_bg(c):
-    painted_sky(c, [(0, (9, 12, 26)), (.6, (17, 25, 50)), (1, (28, 39, 72))], -260, W + 260, -260, H + 260, 56, 240, 5)
-    fill(c, cr([(-300, 800), (300, 770), (1000, 790), (1700, 764), (2300, 790), (2300, 1500), (-300, 1500)], True), (24, 31, 52), 1, 2, 3)
+    painted_sky(c, [(0, (9, 12, 26)), (.6, (17, 25, 50)), (1, (28, 39, 72))], -260, W + 260, *ext(260), 56, 240, 5)
+    fill(c, cr([(-300, 800), (300, 770), (1000, 790), (1700, 764), (2300, 790), (2300, BOT), (-300, BOT)], True), (24, 31, 52), 1, 2, 3)
     ink(c, [(-300, 802), (300, 772), (1000, 792), (1700, 766), (2300, 792)], 7, INK, 1, .01, .01, smooth=True)
     r = np.random.default_rng(2)
     for i in range(60):
-        x, y = r.uniform(-250, W + 100), r.uniform(820, 1180); L = r.uniform(80, 340)
+        x, y = r.uniform(-250, W + 100), r.uniform(820, V(1560, 1180)); L = r.uniform(80, 340)
         dry(c, [(x, y), (x + L / 2, y + 4), (x + L, y)], r.uniform(12, 34), mix(NIGHT0, NIGHT3, r.uniform()), .4, 6, 300 + i)
-    for i in range(26):
-        x, y = r.uniform(-200, W + 200), r.uniform(800, 1080)
-        if 700 < x < 1420 and y > 850: continue
+    for i in range(V(60, 26)):
+        x, y = r.uniform(-200, W + 200), r.uniform(800, V(1500, 1080))
+        if 700 < x < 1420 and 850 < y < V(1040, 9999): continue
         for q in (-1, 0, 1): ink(c, [(x + q * 5, y), (x + q * 9, y - 18), (x + q * 18, y - 34)], 5.5, NIGHT3, .9, .02, .7, smooth=True)
     # flat stone
     fill(c, cr([(880, 940), (1000, 908), (1240, 900), (1420, 922), (1450, 965), (1300, 1000), (1010, 1004), (880, 980)], True), CHAR2, 1, 2, 9)
@@ -517,15 +532,15 @@ def shot10(c, u):
     cc = dict(cx=930, cy=880)
     CXX, CYY = 950, 866                                     # candle wick
     FX, FY = 1078, 884                                      # where the flower rests
-    with cam(c, 12 * u / 7, 0, z, .45, **cc): drawbg(c, 's10_bg0', lambda c: painted_sky(c, [(0, (9, 12, 26)), (.6, (17, 25, 50)), (1, (28, 39, 72))], -260, W + 260, -260, H + 260, 56, 240, 5), m=260)
+    with cam(c, 12 * u / 7, 0, z, .45, **cc): drawbg(c, 's10_bg0', lambda c: painted_sky(c, [(0, (9, 12, 26)), (.6, (17, 25, 50)), (1, (28, 39, 72))], -260, W + 260, *ext(260), 56, 240, 5), m=260)
     with cam(c, -60, 34, z, 1, **cc):
         drawbg(c, 's10_bg', s10_bg, m=260, res=1.35)
         lit = ss(u, LIT, LIT + .35)
         for i in range(3):
             with eroded(c, .32, 'streak', 1.1, 60 * i, 30, 3):
-                fill(c, blob(330, 905, 420 - 110 * i, 80 - 20 * i, .05, 30 + i), GOLD, .22 * (1 + .1 * beat), 2, 33 + i, 0, 14)
+                fill(c, blob(V(1180, 330), V(868, 905), 420 - 110 * i, 80 - 20 * i, .05, 30 + i), GOLD, .22 * (1 + .1 * beat), 2, 33 + i, 0, 14)
                 if lit: fill(c, blob(1040, 950, 400 - 110 * i, 74 - 18 * i, .05, 36 + i), GOLD, .24 * lit, 2, 39 + i, 0, 14)
-        with at(c, 270, 892, 1.05): house(c, 1, beat, smoke=1, t=u, sd=550)
+        with at(c, V(1215, 270), V(838, 892), V(.92, 1.05)): house(c, 1, beat, smoke=1, t=u, sd=550)
         with at(c, 1160, 925, .86): controller(c)
         # candle
         reseed(1300)
@@ -550,7 +565,7 @@ def shot10(c, u):
         ft()
         ember = 2.85 <= u < 4.6
         with at(c, KX, KY, KS):
-            kneel(c, loc(*tg), lerp(10, 17, ss(u, 0, 1.5)) - 4 * ss(u, 4.2, 5.2), math.sin(u * 2), 1 if (2.3 < u < 2.46 or 4.8 < u < 5.05) else 0, .55 + .25 * lit)
+            kneel(c, loc(*tg), lerp(10, 17, ss(u, 0, 1.5)) - 4 * ss(u, 4.2, 5.2), math.sin(u * 2), 1 if (2.3 < u < 2.46 or 4.8 < u < 5.05) else 0, V(.30 * lit, .55 + .25 * lit))
         if ember:                                            # a splinter carrying a bit of the house's light
             tip = (tg[0] + 62, tg[1] + 26)
             ink(c, [(tg[0] + 14, tg[1] + 2), lp(tg, tip, .6), tip], 5.5, (120, 104, 84), 1, .02, .1)
@@ -558,8 +573,8 @@ def shot10(c, u):
             if on > .05:
                 fill(c, blob(tip[0], tip[1] - 5, 6, 9, seed=5), GOLD_HI, on, .5, tex=0, step=3); glow(c, tip[0], tip[1] - 5, 80, .8 * on, seed=26)
         flame(c, CXX + 2, CYY - 3, u, lit, .6 + .5 * ss(u, LIT, LIT + .5))
-        glow(c, 330, 800, 560, .38 * (1 + .08 * beat), seed=27)
+        glow(c, V(1240, 330), V(770, 800), 560, .38 * (1 + .08 * beat), seed=27)
         if dim > 0:
-            c.drawRect(skia.Rect(-400, -400, W + 400, H + 400), skia.Paint(Color=rgba((4, 5, 11), dim * .985)))
+            c.drawRect(skia.Rect(-400, -900, W + 400, 2300), skia.Paint(Color=rgba((4, 5, 11), dim * .985)))
             flame(c, CXX + 2, CYY - 3, u, live * dim, 1.1 - .35 * ss(u, 5.4, 6.7))
             ink(c, [(CXX - 12, CYY + 17), (CXX - 4, CYY + 13), (CXX + 14, CYY + 16)], 4, GOLD, .8 * live * dim)

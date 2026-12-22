@@ -5,7 +5,7 @@ from cast import *
 CLOUDS = []
 _r = np.random.default_rng(4)
 for _i, (_x, _y, _s, _d) in enumerate([(200, 170, 1.5, .25), (760, 90, 1.7, .25), (1340, 150, 1.6, .25), (1820, 260, 1.5, .25), (470, 350, 1.4, .4), (1080, 330, 1.7, .4),
-                                       (1600, 470, 1.6, .4), (90, 560, 1.5, .55), (900, 540, 1.3, .55), (1330, 640, 1.5, .55), (1850, 700, 1.4, .55)]):
+                                       (1600, 470, 1.6, .4), (90, 560, 1.5, .55), (900, 540, 1.3, .55), (1330, 640, 1.5, .55), (1850, 700, 1.4, .55)] + V([(520, -430, 1.7, .25), (1080, -470, 1.6, .25), (820, -280, 1.7, .25), (300, -250, 1.6, .25), (1290, -230, 1.6, .25), (560, -90, 1.6, .25), (1080, -70, 1.6, .25)], [])):
     # scalloped cumulus: overlapping puffs on a flat belly
     a = np.linspace(0, 2 * np.pi, 150, endpoint=False)
     puffs = [(px, -22 - 62 * math.sin((px + 215) / 430 * math.pi) * _r.uniform(.55, 1.15), _r.uniform(56, 84)) for px in np.linspace(-190, 190, 6) + _r.uniform(-14, 14, 6)] + [(-190, 18, 58), (-110, 26, 66), (-30, 28, 68), (50, 28, 68), (120, 26, 66), (190, 18, 58)]
@@ -37,17 +37,17 @@ def cloud_body(c, k):
 def shot1(c, u):
     z = 1.0 + .035 * ss(u, 0, 5); py = lerp(26, -26, ss(u, .3, 4.6))
     with cam(c, 0, py, z, .1):
-        drawbg(c, 's1sky', lambda c: painted_sky(c, [(0, NIGHT1), (.32, NIGHT2), (.62, NIGHT3), (.85, NIGHT4), (1, (150, 158, 178))], -160, W + 160, -160, H + 160, 1, 300, 7))
+        drawbg(c, 's1sky', lambda c: painted_sky(c, [(0, NIGHT1), (.32, NIGHT2), (.62, NIGHT3), (.85, NIGHT4), (1, (150, 158, 178))], -160, W + 160, *ext(160), 1, 300, 7))
         r = np.random.default_rng(8)
-        for i in range(46):
-            x, y, s = r.uniform(0, W), r.uniform(0, 640), r.uniform(1.6, 4.4)
+        for i in range(V(130, 46)):
+            x, y, s = r.uniform(0, W), r.uniform(V(-460, 0), 640), r.uniform(1.6, 4.4)
             tw = ss(u, 2.7 + r.uniform(0, 1.4), 4.6) * (.72 + .28 * math.sin(u * 3 + i))
             if tw > .02: fill(c, blob(x, y, s, seed=i), PAPER, tw, .3, tex=0, step=2)
     # overcast veil
     v = ss(u, 1.1, 3.4)
     if v < 1:
         with cam(c, 0, py, z, .18), eroded(c, v, 'streak', 2.2, u * 30):
-            drawbg(c, 's1veil', lambda c: painted_sky(c, [(0, (92, 97, 112)), (.5, (128, 133, 146)), (1, (166, 168, 172))], -160, W + 160, -160, H + 160, 3, 260, 9))
+            drawbg(c, 's1veil', lambda c: painted_sky(c, [(0, (92, 97, 112)), (.5, (128, 133, 146)), (1, (166, 168, 172))], -160, W + 160, *ext(160), 3, 260, 9))
     for k in CLOUDS:
         p = ss(u, k['t0'], k['t0'] + 1.5)
         dr = 16 * u + 70 * p
@@ -80,7 +80,7 @@ def shot1(c, u):
 
 # =========================================== 2. the chest opens, fence falls
 CX, CY = 1010, 560          # where the heart is
-CELL, COLS, ROWS = 48, 21, 5
+CELL, COLS, ROWS = 48, V(15, 21), 5
 FX0, FY0 = -COLS * CELL / 2, -30
 
 
@@ -96,19 +96,20 @@ def dust(c, x, y, k, seed, n=4, col=PAPER2, drift=60):
 def garden(c, u):
     """inside the chest; origin = opening centre, ground at y=+150"""
     beat = heartbeat(u)
-    fill(c, A([(-760, -520), (760, -520), (760, 560), (-760, 560)]), NIGHT3, 1, 0, 5, 1.4, 40)
+    fill(c, A([(-760, -760), (760, -760), (760, 760), (-760, 760)]), NIGHT3, 1, 0, 5, 1.4, 40)
+    if VERT: dry(c, [(-600, -360), (0, -385), (600, -350)], 150, mix(NIGHT4, NIGHT3, .4), .5, 14, 20, smooth=True)
     dry(c, [(-600, -210), (0, -240), (600, -200)], 150, NIGHT4, .5, 14, 21, smooth=True)
     dry(c, [(-600, -70), (0, -90), (600, -60)], 140, HAZE, .32, 14, 22, smooth=True)
-    fill(c, cr([(-700, 60), (-420, -10), (-160, 40), (120, 0), (420, 36), (700, -20), (740, 600), (-740, 600)], True), NIGHT2, 1, 2, 6)
-    fill(c, cr([(-740, 92), (-300, 70), (0, 78), (300, 68), (740, 96), (760, 620), (-760, 620)], True), (30, 40, 62), 1, 2, 7)
+    fill(c, cr([(-700, 60), (-420, -10), (-160, 40), (120, 0), (420, 36), (700, -20), (740, 800), (-740, 800)], True), NIGHT2, 1, 2, 6)
+    fill(c, cr([(-740, 92), (-300, 70), (0, 78), (300, 68), (740, 96), (760, 820), (-760, 820)], True), (30, 40, 62), 1, 2, 7)
     with at(c, 0, 84, .62):
         house(c, 1, beat, smoke=1, t=u, sd=510)
     for i in range(3):
         with eroded(c, .36, 'streak', .7, 50 * i, 20, 3):
             fill(c, A([(-10 - 8 * i, 90), (54 + 8 * i, 90), (120 + 40 * i, 210 + 34 * i), (-40 - 26 * i, 210 + 34 * i)]), GOLD, .30 - .06 * i, 3, 23 + i, 0)
     r = np.random.default_rng(3)
-    for i in range(64):                               # grass and little pale flowers
-        x = r.uniform(-430, 430); y = 96 + r.uniform(0, 1) ** 1.3 * 180; s = lerp(.55, 1.4, (y - 96) / 180)
+    for i in range(V(110, 64)):                               # grass and little pale flowers
+        x = r.uniform(-430, 430); y = 96 + r.uniform(0, 1) ** 1.3 * V(320, 180); s = lerp(.55, V(1.7, 1.4), (y - 96) / V(320, 180))
         mc = mix(NIGHT4, NIGHT3, r.uniform())
         if abs(x) < 80 and y < 150: continue
         sw = 5 * math.sin(u * 1.9 + x * .01)
@@ -174,15 +175,20 @@ def shot2(c, u):
     c.scale(z, z); c.translate(-hx, -hy)
     reseed(200)
     # hoodie fills the frame
-    cloth = A([(-300, -300), (W + 300, -300), (W + 300, H + 300), (-300, H + 300)])
+    cloth = A([(-300, -900), (W + 300, -900), (W + 300, BOT), (-300, BOT)])
     fill(c, cloth, HOOD, 1, 0, 201, 1.5, 60)
     for i, (p, w) in enumerate([([(120, -100), (60, 300), (110, 700), (60, 1200)], 190), ([(1800, -100), (1870, 400), (1800, 900), (1850, 1200)], 210), ([(500, 60), (470, 460), (560, 900)], 110)]):
         dry(c, p, w, HOOD_D, .85, 14, 210 + i, smooth=True)
     dry(c, [(1500, -40), (1590, 300), (1560, 760)], 150, HOOD_L, .45, 12, 214, smooth=True)
     b = 5 * br
     for i, p in enumerate([[(300, -60), (330, 250), (270, 560), (320, 1140)], [(1660, -60), (1620, 260), (1680, 560), (1630, 1140)], [(330, 250), (440, 330), (520, 350)], [(1622, 260), (1540, 350), (1470, 370)],
-                           [(560, 1000), (780, 940), (1200, 940), (1420, 1000)], [(560, 1000), (510, 1090), (480, 1200)], [(1420, 1000), (1470, 1090), (1500, 1200)]]):
+                           [(560, V(2900, 1000)), (780, V(2900, 940)), (1200, V(2900, 940)), (1420, V(2900, 1000))], [(560, V(2900, 1000)), (510, V(2990, 1090)), (480, V(3100, 1200))], [(1420, V(2900, 1000)), (1470, V(2990, 1090)), (1500, V(3100, 1200))]]):
         ink(c, [(x, y + b * .5) for x, y in p], 11, INK, .95, smooth=True, seed=220 + i)
+    if VERT:                                             # the tall frame sees more of him
+        for i, p in enumerate([[(600, 180), (570, 520), (590, 900), (560, 1300), (590, 1700)], [(1390, 170), (1430, 540), (1400, 900), (1440, 1300), (1400, 1700)],
+                               [(640, 1180), (800, 1140), (1180, 1140), (1350, 1180)], [(640, 1180), (600, 1300), (570, 1500)], [(1350, 1180), (1390, 1300), (1420, 1500)],
+                               [(620, -40), (700, -200), (760, -420)], [(1300, -40), (1230, -200), (1170, -420)]]):
+            ink(c, [(x, y + b * .5) for x, y in p], 11, INK, .95, smooth=True, seed=228 + i)
     # collar + drawstrings
     ink(c, [(520, -40), (760, 46 + b), (960, 74 + b), (1160, 46 + b), (1400, -40)], 16, INK, smooth=True)
     ink(c, [(560, -60), (780, 16 + b), (960, 40 + b), (1140, 16 + b), (1360, -60)], 7, RIM, .4, smooth=True)
@@ -190,12 +196,12 @@ def shot2(c, u):
     o = ss(u, .85, 2.0)
     pul = 1 + .018 * beat
     if o > 0:
-        rx, ry = lerp(5, 500, ss(o, .18, 1)) * pul, lerp(40, 330, ss(o, 0, .75)) * pul
+        rx, ry = lerp(5, V(326, 500), ss(o, .18, 1)) * pul, lerp(40, V(452, 330), ss(o, 0, .75)) * pul
         a = np.linspace(0, 2 * np.pi, 26, endpoint=False)
         rr = np.random.default_rng(9).uniform(-1, 1, 26)
 
         def edge(k):
-            return cr(np.stack([CX + (rx * k) * np.cos(a) * (1 + .035 * rr), CY + (ry * k) * np.sin(a) * (1 + .05 * rr) * (1 + .12 * np.cos(2 * a))], 1), True, 6)
+            return cr(np.stack([CX + (rx * k) * np.cos(a) * (1 + .035 * rr), CY + (ry * k) * np.sin(a) * (1 + .05 * rr) * (1 + V(.0, .12) * np.cos(2 * a))], 1), True, 6)
         fill(c, edge(1.0) + (6, 10), INK, .5, 2, 231, 0)
         fill(c, edge(1.035), PAPER2, 1, 3, 232)                    # torn paper rim
         e = edge(.985)
@@ -214,7 +220,7 @@ def shot2(c, u):
     if 0 < o < .5: glow(c, CX, CY, 200, .5 * (1 - o * 2), seed=8)
     for s, x in ((-1, 850), (1, 1090)):
         sw = 7 * math.sin(u * 1.6 + s)
-        ink(c, [(x, 60 + b), (x + s * 75 * o + sw * .4, 150 + b), (x + sw + s * 235 * o, 300 - 70 * o + b)], 15, PAPER2, 1, .02, .02, .8, .15, smooth=True, seed=260 + s)
+        ink(c, [(x, V(48, 60) + b), (x + s * V(60, 75) * o + sw * .4, V(110, 150) + b), (x + sw + s * V(200, 235) * o, V(220, 300) - V(95, 70) * o + b)], 15, PAPER2, 1, .02, .02, .8, .15, smooth=True, seed=260 + s)
     c.restore()
 
 
@@ -249,10 +255,10 @@ for _b in BLD:
 
 
 def street_sky(c):
-    painted_sky(c, [(0, NIGHT0), (.35, NIGHT1), (.62, NIGHT2), (1, NIGHT3)], -160, W + 160, -160, H + 160, 6, 260, 6)
+    painted_sky(c, [(0, NIGHT0), (.35, NIGHT1), (.62, NIGHT2), (1, NIGHT3)], -160, W + 160, *ext(160), 6, 260, 6)
     r = np.random.default_rng(2)
-    for i in range(70):
-        fill(c, blob(r.uniform(300, 1620), r.uniform(-60, 420), r.uniform(1.2, 3.2), seed=i), PAPER, r.uniform(.25, .8), .2, tex=0, step=2)
+    for i in range(V(190, 70)):
+        fill(c, blob(r.uniform(300, 1620), r.uniform(V(-560, -60), 420), r.uniform(1.2, 3.2), seed=i), PAPER, r.uniform(.25, .8), .2, tex=0, step=2)
 
 
 def street_far(c):
@@ -265,17 +271,17 @@ def street_far(c):
 
 
 def street_ground(c):
-    g = [P(-60, 0, 28), P(60, 0, 28), (W + 300, H + 300), (-300, H + 300)]
+    g = [P(-60, 0, 28), P(60, 0, 28), (W + 300, BOT), (-300, BOT)]
     fill(c, A(g), (38, 47, 74), 1, 1, 41, 1.4, 30)
-    road = [P(-3.6, 0, 27), P(3.6, 0, 27), P(3.6, 0, 3.0), P(-3.6, 0, 3.0)]
+    road = [P(-3.6, 0, 27), P(3.6, 0, 27), P(3.6, 0, V(1.4, 3.0)), P(-3.6, 0, V(1.4, 3.0))]
     fill(c, A(road), (45, 52, 74), 1, 1, 42, 1.4, 20)
     r = np.random.default_rng(6)
     for i in range(80):
-        z = 1 / r.uniform(1 / 26, 1 / 3.4); x = r.uniform(-3.3, 3.3); a, b = P(x, 0, z), P(x + r.uniform(.4, 1.6), 0, z * 1.01)
+        z = 1 / r.uniform(1 / 26, 1 / V(2.4, 3.4)); x = r.uniform(-3.3, 3.3); a, b = P(x, 0, z), P(x + r.uniform(.4, 1.6), 0, z * 1.01)
         dry(c, [a, lp(a, b, .5), b], 110 / z, mix(NIGHT1, NIGHT4, r.uniform()), .28, 5, 4000 + i)
     for s in (-1, 1):
         for X, w, o in ((3.6, 9, .95), (3.85, 5, .7)):
-            q = [P(s * X, .0 if X < 3.7 else .12, z) for z in (27, 14, 8, 5, 3)]
+            q = [P(s * X, .0 if X < 3.7 else .12, z) for z in (27, 14, 8, 5, 3, V(2, 2.9))]
             ink(c, q, w, INK, o, .9, 0, seed=int(X * 100) + s, smooth=False)
     for i in range(9):                                       # worn centre dashes
         z0 = 4 + i * 2.6
@@ -389,8 +395,8 @@ def shot3(c, u):
     x = lerp(0, 14, ss(u, 1, 6))
     street(c, u, x, 0, z, 1, lambda w: .55 if w['order'] < .55 else 0, heartbeat(u, 1.5))
     with cam(c, x, 0, z, 1.7, cx=VX, cy=640):
-        lamp(c, 330, 1130, 1.25, 150)
-        with at(c, 1650, 1130, 1.25, sx=-1.25): lamp(c, 0, 0, 1, 156)
+        lamp(c, V(590, 330), V(1360, 1130), V(1.35, 1.25), 150)
+        with at(c, V(1330, 1650), V(1360, 1130), V(1.35, 1.25), sx=-V(1.35, 1.25)): lamp(c, 0, 0, 1, 156)
     wind(c, u, .35)
 
 
@@ -411,21 +417,21 @@ def s4_far(c):
 
 
 def s4_ground(c):
-    fill(c, A([(-200, 762), (W + 200, 756), (W + 200, H + 200), (-200, H + 200)]), (40, 49, 76), 1, 2, 5, 1.4, 30)
-    fill(c, A([(-200, 868), (W + 200, 862), (W + 200, H + 200), (-200, H + 200)]), (47, 54, 78), 1, 2, 6, 1.4, 30)
+    fill(c, A([(-200, 762), (W + 200, 756), (W + 200, BOT), (-200, BOT)]), (40, 49, 76), 1, 2, 5, 1.4, 30)
+    fill(c, A([(-200, 868), (W + 200, 862), (W + 200, BOT), (-200, BOT)]), (47, 54, 78), 1, 2, 6, 1.4, 30)
     ink(c, [(-200, 868), (500, 872), (1200, 864), (W + 200, 862)], 9, INK, .95, .01, .01)
     ink(c, [(-200, 884), (700, 886), (W + 200, 878)], 4, INK, .6, .01, .01)
     ink(c, [(-200, 764), (900, 760), (W + 200, 758)], 6, INK, .8, .01, .01)
     r = np.random.default_rng(10)
-    for i in range(46):
-        x, y = r.uniform(-160, W), r.uniform(890, 1160); L = r.uniform(120, 460)
+    for i in range(V(90, 46)):
+        x, y = r.uniform(-160, W), r.uniform(890, V(1420, 1160)); L = r.uniform(120, 460)
         dry(c, [(x, y), (x + L / 2, y + 3), (x + L, y)], r.uniform(14, 40), mix(NIGHT1, NIGHT4, r.uniform()), .3, 6, 300 + i)
     for i in range(6):
         x = r.uniform(0, W); y = r.uniform(900, 1060)
         ink(c, [(x, y), (x + 30, y + 14), (x + 70, y + 8), (x + 110, y + 26)], 5, INK, .7, seed=i + 1)
 
 
-LEAFP = cr([(-180, 300), (180, 420), (430, 610), (640, 560), (840, 700), (960, 900), (1130, 924), (1290, 860), (1500, 640), (1760, 560), (2140, 380)], n=20)
+LEAFP = cr(V([(720, -260), (860, 60), (1130, 250), (1080, 440), (920, 590), (890, 780), (960, 905), (1130, 930), (1290, 870), (1480, 690), (1800, 500)], [(-180, 300), (180, 420), (430, 610), (640, 560), (840, 700), (960, 900), (1130, 924), (1290, 860), (1500, 640), (1760, 560), (2140, 380)]), n=20)
 
 
 def shot4(c, u):
@@ -479,7 +485,7 @@ def shot4(c, u):
         for i in range(2):
             m = max(0, int(q) - 16 - i * 7); s = LEAFP[m:max(m + 2, int(q) - 5)] + (0, -14 + i * 34)
             if len(s) > 4: ink(c, s, 5, PAPER2, .5 - .15 * i, .8, .2, seed=250 + i)
-    wind(c, u + 6, .4, 300, 900, 4)
+    wind(c, u + 6, .4, V(-60, 300), 900, V(6, 4))
 
 
 # ======================================================= 5. lights out =====
@@ -501,11 +507,11 @@ def shot5(c, u):
         street(c, u, 0, 0, z, g, cold, heartbeat(u, 1.) * g)
         dark = lerp(0, .55, n / 6) + (.45 * (1 - g))
         with cam(c, 0, 0, z, 1.25):
-            with at(c, 690, 1050, 1.16):
+            with at(c, V(725, 690), 1050, 1.16):
                 b, h, legs = elias_back(c, math.sin(u * 2), .25 + .3 * g)
-            c.drawRect(skia.Rect(-300, -300, W + 300, H + 300), skia.Paint(Color=rgba((5, 7, 15), dark * .97)))
+            c.drawRect(skia.Rect(-300, -900, W + 300, 2200), skia.Paint(Color=rgba((5, 7, 15), dark * .97)))
             glow(c, 965, 600, 300, .35 * g * (n > 2), seed=16)
-            with at(c, 690, 1050, 1.16):
+            with at(c, V(725, 690), 1050, 1.16):
                 a = ss(u, 2.0, 3.8)
                 for i, p in enumerate(legs): outline(c, p, 4.5, PAPER2, a * .8, 3, 64 + i)
                 for i, p in enumerate((b, h)):
@@ -513,7 +519,7 @@ def shot5(c, u):
     else:
         v = u - 4
         c.clear(rgba((7, 9, 18)))
-        for i in range(5):
+        for i in range(V(-3, 0), V(8, 5)):
             dry(c, [(-100, 160 + i * 210), (900, 130 + i * 215), (2050, 170 + i * 205)], 200, NIGHT1, .22, 16, 640 + i, smooth=True)
         z = 1 + .05 * v / 2
         blk = (9, 11, 21)

@@ -231,6 +231,14 @@ mix = np.stack([sosfiltfilt(butter(2, 28, 'high', fs=SR, output='sos'), mix[:, i
 mix *= curve([(0, 0), (.5, 1), (57.4, 1), (59.7, 0), (61, 0)])[:, None]
 mix /= np.percentile(np.abs(mix), 99.8); mix = np.tanh(mix * .9); mix *= .70 / np.abs(mix).max()
 mix = mix[:60 * SR]
+if len(sys.argv) > 2 and sys.argv[2] == 'sign':              # end card: brush on paper, one last chord
+    m2 = 3 * SR; tail = np.zeros((m2, 2)); x = np.arange(m2) / SR
+    for q, m in enumerate((38, 57, 65, 69)):
+        n_ = piano(m, 3., .8); tail[:len(n_)] += n_[:m2, None] * .05 * np.array([1 - .1 * q, .7 + .1 * q])
+    for q in range(15):
+        at = .10 + q * 1.55 / 15; d = .15 if q < 14 else .42; y = tt(d); s = filt(filt(noise(d), 'high', 900), 'low', 5200) * np.sin(np.pi * y / d) ** 1.5; i = int(at * SR); tail[i:i + len(s)] += s[:, None] * .035
+    w2 = np.stack([fftconvolve(tail[:, i], ir[:, i])[:m2] for i in (0, 1)], 1)
+    mix = np.vstack([mix, (tail + .5 * w2) * np.clip((2.95 - x) / .8, 0, 1)[:, None]])
 wavfile.write(sys.argv[1], SR, (mix * 32767).astype(np.int16))
-for a in range(0, 60, 5): print(a, round(20 * np.log10(np.sqrt((mix[a * SR:(a + 5) * SR] ** 2).mean()) + 1e-9), 1), end=' | ')
+for a in range(0, len(mix) // SR, 5): print(a, round(20 * np.log10(np.sqrt((mix[a * SR:(a + 5) * SR] ** 2).mean()) + 1e-9), 1), end=' | ')
 print()

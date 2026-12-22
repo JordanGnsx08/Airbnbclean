@@ -1,11 +1,25 @@
 """Ink-brush + gouache toolkit on top of skia. All geometry is numpy Nx2."""
 import math
+import os
 from contextlib import contextmanager
 import numpy as np
 import skia
 from scipy.ndimage import gaussian_filter
 
-W, H = 1920, 1080
+W, H = 1920, 1080                      # world stage the shots are drawn on
+VERT = os.environ.get('FORMAT') == 'vertical'
+OW, OH = (1080, 1920) if VERT else (W, H)   # output frame
+BOT = 2100 if VERT else 1400
+
+
+def ext(m):
+    """vertical extent backgrounds are painted over"""
+    return (-640, 1240) if VERT else (-m, H + m)
+
+
+def V(tall, wide):
+    """pick a staging value for the current format"""
+    return tall if VERT else wide
 
 # ---- palette: midnight blue / charcoal / off-white, one gold -------------
 INK      = (10, 12, 22)
@@ -132,8 +146,8 @@ def init_textures():
     Tex.paper = _signed_img(tooth, .040, .088)
     Tex.grain = _signed_img(_noise(r, n, .6, .6), .016, .045)
     # vignette
-    yy, xx = np.mgrid[0:H // 4, 0:W // 4].astype(np.float32)
-    d = np.hypot((xx / (W / 4) - .5) * 1.05, (yy / (H / 4) - .5) * 1.0)
+    yy, xx = np.mgrid[0:OH // 4, 0:OW // 4].astype(np.float32)
+    d = np.hypot((xx / (OW / 4) - .5) * V(.92, 1.05), (yy / (OH / 4) - .5) * V(1.05, 1.0))
     Tex.vig = _alpha_img(np.clip((d - .36) / .42, 0, 1) ** 1.6 * .62, (6, 8, 18))
     Tex.ready = True
 
@@ -458,17 +472,18 @@ def bg(key, fn, m=160, res=1.):
     if key not in _cache:
         sb, sc = G.boil, G.count
         G.boil = 0; G.count = (sum(map(ord, key)) % 97) * 5000
-        s = skia.Surface(int((W + 2 * m) * res), int((H + 2 * m) * res))
-        cc = s.getCanvas(); cc.scale(res, res); cc.translate(m, m)
+        my = max(m, 560) if VERT else m
+        s = skia.Surface(int((W + 2 * m) * res), int((H + 2 * my) * res))
+        cc = s.getCanvas(); cc.scale(res, res); cc.translate(m, my)
         fn(cc)
-        _cache[key] = (s.makeImageSnapshot(), m, res)
+        _cache[key] = (s.makeImageSnapshot(), m, my, res)
         G.boil, G.count = sb, sc
     return _cache[key]
 
 
 def drawbg(c, key, fn, m=160, res=1., a=1.):
-    im, m, res = bg(key, fn, m, res)
-    c.save(); c.translate(-m, -m); c.scale(1 / res, 1 / res)
+    im, m, my, res = bg(key, fn, m, res)
+    c.save(); c.translate(-m, -my); c.scale(1 / res, 1 / res)
     c.drawImage(im, 0, 0, LIN, skia.Paint(Alphaf=a))
     c.restore()
 
