@@ -1,5 +1,6 @@
 // Hand-drawn 2D engine: ink brush, gouache, paper grain, smoke washes.
-const W = 1920, H = 1080, FPS = 12;
+const VERT = location.search.includes('vertical'); // 9:16 cut, see shots_v.js
+const W = VERT ? 1080 : 1920, H = VERT ? 1920 : 1080, FPS = 12;
 const P = {
   night0: '#070b18', night1: '#0d1530', night2: '#152145', night3: '#20305c', night4: '#33467a',
   char0: '#0f1014', char1: '#1b1c22', char2: '#2a2c34', char3: '#40434d', char4: '#646873', char5: '#8d919b',
@@ -141,6 +142,6 @@ function ribbon(fn, t, o = {}) { const n = o.n || 6, w = o.w || 30, col = o.colo
 // full-frame smoke curtain, k:0..1 density
 function curtain(k, t, cols = [P.char2, P.char1, P.char3, P.night2], seed = 0) { if (k <= 0) return; for (let i = 0; i < 46; i++) { const u = h2(i, 1, seed), v = h2(i, 2, seed), s = ss(h2(i, 3, seed) * .6, h2(i, 3, seed) * .6 + .4, k), r = (240 + 260 * h2(i, 4, seed)) * (.5 + .7 * s); wash(u * W * 1.1 - 90 + Math.sin(t + i) * 50, v * H * 1.2 - 60 - t * 40 + (1 - s) * 300, r, cols[i % cols.length], s * 1.0, i, i + t * .3); } }
 // ---------- finishing
-function vignette(a = .6, cx = W / 2, cy = H / 2) { const g = C.createRadialGradient(cx, cy, H * .35, cx, cy, W * .72); g.addColorStop(0, 'rgba(4,6,14,0)'); g.addColorStop(1, `rgba(4,6,14,${a})`); C.fillStyle = g; C.fillRect(0, 0, W, H); }
+function vignette(a = .6, cx = W / 2, cy = H / 2) { const g = C.createRadialGradient(cx, cy, Math.min(W, H) * .35, cx, cy, Math.max(W, H) * .72); g.addColorStop(0, 'rgba(4,6,14,0)'); g.addColorStop(1, `rgba(4,6,14,${a})`); C.fillStyle = g; C.fillRect(0, 0, W, H); }
 function paper(a = 1) { C.save(); C.setTransform(1, 0, 0, 1, 0, 0); const p = C.createPattern(T.paper, 'repeat'); C.globalAlpha = .56 * a; C.fillStyle = p; C.fillRect(0, 0, W, H); const o = [[0, 0], [331, 517], [709, 203], [118, 829]][BOIL % 4]; C.globalAlpha = .26 * a; C.translate(-o[0], -o[1]); C.fillRect(0, 0, W + 1024, H + 1024); C.restore(); }
 function fade(a, c = '#04060c') { if (a > 0) { C.save(); C.globalAlpha = clamp(a); C.fillStyle = c; C.fillRect(0, 0, W, H); C.restore(); } }

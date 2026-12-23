@@ -32,7 +32,7 @@ function headFront(o = {}) {
     line([[s * 16, -49], [s * 6, -48.5]], w * .8, HAIR, 242 + s, { boil: .3 });
   }
   line([[1.5, -36], [3.5, -26], [-.5, -24.5]], w * .5, INK, 245, { boil: .3 }); if (o.sing) shape(circ(0, -13.5, 4, 2 + 4.5 * o.sing, 8), { fill: INK, seed: 246, boil: .3, tex: 0, edge: 0 }); else line([[-5, -13.5], [0, -13], [5, -14]], w * .6, INK, 246, { boil: .3 });
-  for (let i = 0; i < 6; i++) { const x = -20 + i * 8; shape([[x - 6, -84, 1], [x + 8, -84, 1], [x + 7, -66], [x + 2 + (i % 2) * 5, -51 - (i % 3) * 4, 1], [x - 2, -66]], { fill: HAIR, seed: 250 + i, tex: .2, boil: .7, edge: 0 }); }
+  for (let i = 0; i < 6; i++) { const x = -20 + i * 8; const ty = q => -82 + Math.pow(Math.abs(q) / 28, 2) * 20; shape([[x - 6, ty(x - 6), 1], [x + 8, ty(x + 8), 1], [x + 7, -62], [x + 2 + (i % 2) * 5, -51 - (i % 3) * 4, 1], [x - 2, -66]], { fill: HAIR, seed: 250 + i, tex: .2, boil: .7, edge: 0 }); }
   if (o.rim) line([[-46, -78], [-20, -102], [6, -107], [30, -96]], w * .8, o.rim, 258);
 }
 function shoe(x, y, rot) { at(x, y, 1, rot, () => { shape([[-14, -16], [6, -17], [16, -8], [32, -5], [35, 3, 1], [-16, 3, 1]], { fill: P.char1, ink: INK, w: 2.6, seed: 261 }); line([[-16, 3], [10, 4.5], [36, 3]], 5, P.off2, 262, { taper: .02 }); }); }

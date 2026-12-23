@@ -54,6 +54,10 @@ for b in range(4):
 def lights(t0,t1,a,n,g):
     for k in range(n): put(click(),t0+a+(t1-a)*(1-(1-k/(n-1))**.8),g*(.6+.4*R.random()),R.uniform(-.8,.8),.35)
 lights(9,3.7,.35,30,.32); put(noise(1.0,60,500,.9,.05),13.0,.20,0,.3)
+if '--fence' in sys.argv: # 9:16 cut: the wire mesh weaving itself shut over the house
+    for k in range(34):
+        u=k/33; t=T(.5); f=1900+900*R.random(); x=sum(np.sin(2*np.pi*f*q*t)*np.exp(-t*(16+9*q)) for q in(1,1.47,2.09)); put(x*.12,5.7+1.75*u,.32*(.5+.5*R.random()),(-1)**k*(1-u)*.9,.35)
+    t=T(1.2); put(sum(np.sin(2*np.pi*f*t)*np.exp(-t*d) for f,d in((410,7),(655,9),(1210,12),(1930,16)))*.16,7.5,.7,0,.5)
 # 4-5a chorus
 for i,c in enumerate(['Dm','Bb','Gm','A','Dm']):
     t0=14+i*2; b,ns=CH[c]
