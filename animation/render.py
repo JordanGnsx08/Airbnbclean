@@ -45,7 +45,7 @@ def frame(n):
 
 def work(n): return n, cv2.cvtColor(frame(n), cv2.COLOR_RGB2BGR).tobytes()
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--audio'); ap.add_argument('--jobs', type=int, default=os.cpu_count()); ap.add_argument('--crf', default='17')
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--audio'); ap.add_argument('--jobs', type=int, default=os.cpu_count()); ap.add_argument('--crf', default='20')
     ap.add_argument('--stills', nargs='*', type=float); a = ap.parse_args()
     if a.stills:
         os.makedirs(a.out, exist_ok=True)
@@ -54,7 +54,7 @@ def main():
         return
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
     if a.audio: cmd += ['-i', a.audio, '-c:a', 'aac', '-b:a', '256k']
-    cmd += ['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'medium', '-crf', a.crf, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-frames:v', str(NFRAMES), a.out]
+    cmd += ['-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'fast', '-crf', a.crf, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-frames:v', str(NFRAMES), a.out]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     with Pool(a.jobs) as p:
         for n, buf in p.imap(work, range(NFRAMES), chunksize=2):

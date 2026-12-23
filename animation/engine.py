@@ -157,6 +157,7 @@ class Layers:
         p = s.form.getTotalMatrix().mapXY(float(x), float(y)); return (p.x(), p.y())
     # wash helpers
     def blob(s, x, y, rx, ry, r=0, b=0, d=0, a=1, c=None, hard=.35):
+        if rx < .5 or ry < .5: return
         c = c or s.wash
         k = col(r, b, d, a); k0 = skia.Color4f(k.fR, k.fG, k.fB, 0)
         c.save(); c.translate(x, y); c.scale(1, ry / rx)
@@ -323,19 +324,19 @@ def draw_thread(img, P, b, night, a=1.0, w=1.0):
     return rgba[..., :3].copy()
 
 # ---------------------------------------------------------------- transitions
-def _affine(img, M, border=cv2.BORDER_REFLECT_101):
+def _affine(img, M, border=cv2.BORDER_REPLICATE):
     return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=border)
 def _hblur(img, px):
     px = int(abs(px))
     return cv2.blur(cv2.blur(img, (px, 1)), (max(1, px // 2), 1)) if px > 2 else img
 def tr_swing(a, b, k, sgn=1):
     """pendulum: whole picture swings out round a pivot overhead, the next swings in"""
-    e = smooth(k); piv = (540, -1500); full = 30.0
+    e = smooth(k); piv = (540, -1500); full = 44.0
     A = cv2.getRotationMatrix2D(piv, sgn * full * e, 1); B = cv2.getRotationMatrix2D(piv, sgn * full * (e - 1), 1)
     ang = np.degrees(np.arctan2(GX - piv[0], GY - piv[1])) * sgn     # seam sweeps like the rod
-    m = np.clip((full * (.5 - e) - ang) * 1.2 + .5, 0, 1)[..., None].astype(np.float32)
+    m = np.clip((full * (e - .5) - ang) * 1.2 + .5, 0, 1)[..., None].astype(np.float32)
     o = _affine(a, A) * (1 - m) + _affine(b, B) * m
-    return _hblur(np.clip(o, 0, 255).astype(np.uint8), 115 * (4 * k * (1 - k)) ** 1.5)
+    return _hblur(np.clip(o, 0, 255).astype(np.uint8), 130 * (4 * k * (1 - k)) ** 1.5)
 def tr_bleed(a, b, k, c=(.42, .20, .55), cx=540, cy=960):
     """pigment bleed: the next image soaks through with a wet coloured rim"""
     d = np.sqrt((GX - cx) ** 2 + ((GY - cy) * .8) ** 2) / 1150
@@ -368,5 +369,5 @@ def tr_shake(a, b, k):
     amp = 75 * math.sin(math.pi * clamp(k)) ** 1.5
     dx = amp * np.sin(GY * .012 + k * 26) * np.exp(-((GY - 960) / 900) ** 2)
     src = a if k < .5 else b
-    o = cv2.remap(src, (GX + dx).astype(np.float32), GY, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+    o = cv2.remap(src, (GX + dx).astype(np.float32), GY, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     return _hblur(o, amp * .55)
