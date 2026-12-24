@@ -6,12 +6,13 @@ import engine as E
 from shots import *
 
 _g = _T = _C = None
+_nolyr = '--no-lyrics' in sys.argv
 def init(S):
     global _g, _T, _C
     _g = G(S); _T = make_tiles(S); _C = make_cells(S)
 def shot_at(i, gb):
-    s = TL[i]; b0 = s[0] * 4; n = TL[i + 1][0] * 4 - b0; _g.begin(); q = PUNCH.get(s[1])
-    if q and gb - b0 >= q[0]: _g.punch(*q[1:])
+    s = TL[i]; b0 = s[0] * 4; n = TL[i + 1][0] * 4 - b0; _g.begin(); q = [v for v in PUNCH.get(s[1], ()) if gb - b0 >= v[0]]
+    if q: _g.punch(*q[-1][1:])
     s[1](_g, gb - b0, n, gb); return _g.result()
 def frame(f):
     gb = (f + .5) / FPS / BEAT; i = max(k for k in range(len(TL) - 1) if TL[k][0] * 4 <= gb); mix = None
@@ -22,13 +23,14 @@ def frame(f):
     if mix:
         k, kind, p = mix; res = merge(shot_at(k - 1, gb), shot_at(k, gb), kind, p, _T, _g.S, _C)
     else: res = shot_at(i, gb)
+    if not _nolyr: res = imprint(res, gb, _g.S)
     if res[4].get('black'): return np.zeros((_g.h, _g.w, 3), np.uint8)
     return develop(f, res, _T, _g.S)
 def fb(f): return f, frame(f).tobytes()
 
 if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('out', nargs='?'); a.add_argument('--scale', type=float, default=1.); a.add_argument('--from', dest='a', type=float, default=0); a.add_argument('--to', dest='b', type=float, default=85)
-    a.add_argument('--audio'); a.add_argument('--stills'); a.add_argument('--bars'); a.add_argument('--cols', type=int, default=6); a.add_argument('--crf', default='17'); a.add_argument('--preset', default='medium'); a.add_argument('--jobs', type=int, default=4); o = a.parse_args()
+    a.add_argument('--no-lyrics', action='store_true'); a.add_argument('--audio'); a.add_argument('--stills'); a.add_argument('--bars'); a.add_argument('--cols', type=int, default=6); a.add_argument('--crf', default='17'); a.add_argument('--preset', default='medium'); a.add_argument('--jobs', type=int, default=4); o = a.parse_args()
     if o.stills:
         from PIL import Image
         fs = [int(float(x) * 4 * BEAT * FPS) for x in o.bars.split(',')]

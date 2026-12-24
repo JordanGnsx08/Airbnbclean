@@ -1,6 +1,7 @@
 """The film, section by section.  Every shot is f(g, b, n, gb):
 b = beats since the cut, n = length in beats, gb = beat in the whole film."""
 from rig import *
+from lyrics import CHANT, imprint
 
 def T_(gb): return gb * BEAT
 def melt(gb): return clamp((gb / 340) ** 1.15)
@@ -298,7 +299,7 @@ def D2(g, b, n, gb):
     for i in range(22):
         ph = (b * .7 + rnd(i, 8)) % 1; g.fill(P((0, 0), (16, -8), (20, 10)), .9, .6) if False else g.fill(circ(300 - ph * 420 + 300 * rnd(i, 1), 1690 - 380 * ph * rnd(i, 2) + 300 * ph * ph, 9 * (1 - ph)), 1, .4)
 def D3(g, b, n, gb):
-    t = T_(gb); f = clamp((b - 1.4) / 2.6); fy = 1500 * f * f
+    t = T_(gb); b *= 4 / n; f = clamp((b - 1.4) / 2.6); fy = 1500 * f * f
     g.cam(540, 960 + fy * .45, 1.03, 2 * f)
     g.fill(FULL, 0); g.fill(rect(-400, -600, 1900, 4000), 0, .55, 0, g.st(LIN, 0, 15, rough=.6, ln=380), grad=('lin', (0, 100), (0, 1420), [.15, 1]))
     for i, (x, v) in enumerate(((760, 300), (900, 260), (640, 280))): runner(g, x + v * b * .8, 1330 - 10 * i, .62, gb / 2 + i * .3)
@@ -316,7 +317,7 @@ def D3(g, b, n, gb):
         side(g, gb / 2.6, True, melt=melt(gb), lx=1, ly=-.6, t=t)
 FALLARMS = (((-168, -500), (-150, -620)), ((170, -480), (190, -600)))
 def D4(g, b, n, gb):
-    t = T_(gb); u = b / n; bar = int(b // 4); q = b % 4; v = 760; cy = b * v + 60 * b * b * .3
+    t = T_(gb); u = b / n; bar = int(b / n * 3); q = b % (n / 3); v = 760; cy = b * v + 60 * b * b * .3
     zz = (1.0, 1.55, .66)[min(bar, 2)]; dark = 1 - .75 * u
     g.cam(540, 960, zz * (1 + .03 * q / 4 + .015 * pulse(b, 2, 4)), (-3, 4, 0)[min(bar, 2)] * (1 - q / 4))
     g.fill(rect(-1200, -1400, 3500, 4800), 0, .75, 0, g.st(LIN, 90, 17, rough=.8, ln=500), grad=('lin', (0, -300), (0, 1700), [.80 * dark, .12 * dark, .0]))
@@ -337,7 +338,7 @@ def D4(g, b, n, gb):
     for i in range(10):
         y = 1800 - ((b * 90 * (1 + rnd(i)) + 1900 * rnd(i, 7)) % 1900); 
         with g.at(230 + 640 * rnd(i, 4), y, 1 + rnd(i, 5), b * 40 + i * 50): g.fill(P((-18, -12), (14, -20), (22, 10), (-6, 20)), .9, .75)
-    with g.at(540 + 40 * math.sin(b * .6), 940 + 40 * math.sin(b * .8), 1.12, -24 + b * 17):
+    with g.at(540 + 40 * math.sin(b * .6), 940 + 40 * math.sin(b * .8), 1.12, -24 + b * 204 / n):
         g.tr(0, 420); s = .3 * math.sin(b * .9)
         hero(g, t, melt(gb), arms=FALLARMS, step=1, walk=.35 + s, ly=-1, lx=-.4, rim=1.2)
 def D5(g, b, n, gb):
@@ -364,8 +365,8 @@ def pit(g, t, u):
     g.fill(circ(540, 1640, 900, 210), 0, .6, 0, g.st(RING, 0, 16, rough=.7, o=(540, 1640)), grad=('rad', (540, 1640), 620, [.95, .55, .08]))
     g.fill(rect(-400, 1800, 1900, 900), 0)
 def D6(g, b, n, gb):
-    t = T_(gb); u = b / n; q = ease((b - 1) / 5.4)
-    g.cam(540, 960 - 120 * ease((b - 4) / 4), 1.12 - .08 * u + .006 * half(b)); pit(g, t, u)
+    t = T_(gb); u = b / n; q = ease((b - 10) / 8.5)
+    g.cam(540, 960 - 60 * ease((b - 14) / 6), 1.12 - .08 * u + .006 * half(b)); pit(g, t, u)
     lo = ((-150, -330), (-120, -196)); hi = ((-128, -318), (-120, -214)); c = lerp(210, 0, q)
     L = tuple((lerp(a[0], d[0], q), lerp(a[1], d[1], q)) for a, d in zip(lo, hi)); R = tuple((-x, y) for x, y in L)
     g.fill(circ(540, 1652, 190, 34), 0)
@@ -799,26 +800,27 @@ def J4(g, b, n, gb):
     t = T_(gb); u = b / n; r = ease(b / 10.6); g.cam(560, 960 - 20 * u, 1.0 + .10 * ease(u)); g.fill(FULL, 0)
     g.fill(rect(-400, -400, 1900, 1980), .10, .9, 0, g.st(LIN, 90, 16, rough=.7, ln=280)); g.fill(rect(-400, 1560, 1900, 900), 0, .6, 0, g.st(LIN, 0, 15, rough=.7, ln=200), grad=('lin', (0, 1560), (0, 1960), [.40, .06])); g.poly([(-300, 1560), (1400, 1560)], 4, .9, .5)
     g.light(P((440, 1562), (940, 1562), (1140, 2050), (60, 2050)), ember=1, grad=('lin', (0, 1560), (0, 1980), [1., .15])); door(g, 690, 1560, 500, 1040, 1, .94 + .06 * half(b), t, 1.)
-    a = ss(0, 2.5, b); gl = a * (.85 + .15 * half(b)); letters(g, 690, 800, .90, a, 26); g.light(rect(510, 593, 360, 416, 6), ember=1, grad=('rad', (690, 800), 235, [.50 * gl, .30 * gl, 0], [0, .5, 1]))
+    hit = max([math.exp(-3.2 * (gb - c)) for c in CHANT if gb >= c] + [0]); a = .62 + .38 * hit if gb >= CHANT[0] - .3 else 0; gl = .35 + .85 * hit; letters(g, 690, 800, .90 * (1 + .10 * hit), a, 26); g.light(rect(510, 593, 360, 416, 6), ember=1, grad=('rad', (690, 800), 235, [.50 * gl, .30 * gl, 0], [0, .5, 1]))
     g.fill(circ(300, 1650, 170, 24), 0, alpha=.85, ids=False)
     with g.at(270 + 26 * r, 1650, 1.22): side(g, 0, stand=True, melt=1, core=.9, t=t, lx=1, ly=-.6, rim=1.05, hand_at=(lerp(40, 226, r), lerp(-300, -556, r)), curl=lerp(.5, .06, r))
     embers(g, 24, t, 430, 960, 400, 1600, 8, 60)
     g.fx['bloom'] = .6 + .15 * u
     if b >= n - 1: g.fx['black'] = 1
 
-# (start bar, shot, transition INTO it, beats before the cut, beats after)
+# (start bar, shot, transition INTO it, beats before the cut, beats after) – order follows the lyrics
 TL = [
- (0, A1, None), (2, A2, 'smoke', .75, .75), (4, A3, 'smoke', .6, .6), (5, A4, None), (7, A5, None),
- (8, B1, 'crack', 1, 1), (10, B2, None), (11, B3, None), (12, B4, None), (14, B5, None), (15, B6, None),
- (16, C1, 'smoke', 1, 1), (18, C2, None), (20, C3, None),
- (22, D1, 'crack', 1, 1), (24, D2, None), (25, D3, None), (26, D4, 'fall', .5, .5), (29, D5, None), (30, D6, None),
- (32, E1, 'rise', .75, .75), (34, E2, None), (36, E3, 'smoke', .75, .75), (38, E4, None),
- (40, F1, 'rise', .75, .75), (42, F2, None), (43, F3, None), (44, F4, 'fall', .4, .4), (46, F5, 'fall', .5, .5),
- (48, G1, 'rise', .75, .75), (50, G2, None), (51, G3, None), (52, G4, None), (53, G5, None), (55, G6, None),
- (56, H1, 'rise', .6, .6), (58, H2, None), (60, H3, 'crack', .5, .5), (62, H4, None), (64, H5, None), (66, H6, 'crack', .5, .5),
- (68, I1, 'crack', 1, 1.5), (70, I2, None), (72, I3, 'smoke', .75, .75), (75, I4, None),
- (77, J1, 'fall', .75, .75), (79, J2, None), (81, J3, 'smoke', .6, .6), (82, J4, 'smoke', .6, .6), (85, None, None)]
+ (0, A1, None), (2, A4, 'smoke', .6, .4), (4, A5, None), (5, A2, 'smoke', .6, .5), (7, A3, 'smoke', .5, .5),
+ (8, B1, 'crack', 1, .6), (10, B2, None), (11, B3, None), (12, B4, None), (14, B5, None), (15, B6, None),
+ (16, C1, 'smoke', 1, .6), (18, C3, None), (20, C2, 'smoke', .6, .6),
+ (22, D1, 'crack', .7, .6), (23, D2, None), (23.5, D3, None), (24, D4, 'fall', .3, .3), (26, D5, None), (27, D6, None),
+ (32, E1, 'rise', .75, .5), (34, E2, None), (36, E3, 'smoke', .75, .5), (37.5, E4, None),
+ (40, F1, 'rise', .75, .5), (42, F2, None), (43, F3, None), (44, F4, 'fall', .4, .4), (46, F5, 'fall', .5, .4),
+ (48, G1, 'rise', .75, .5), (49.5, G3, None), (50.25, G4, None), (51, G2, None), (53, G6, None), (54, G5, None),
+ (56, H1, 'rise', .6, .4), (58, H4, None), (60, H3, 'crack', .5, .5), (62, H6, None), (64, H2, 'crack', .5, .5), (66, H5, None),
+ (68, I1, 'crack', 1, 1), (70, I2, None), (72, I3, 'smoke', .75, .5), (75, I4, None),
+ (77, J1, 'fall', .75, .75), (79, J2, None), (81, J3, 'smoke', .6, .6), (82, J4, 'smoke', .6, .3), (85, None, None)]
 
-# punch-in cuts inside the longer verse shots: shot -> (beat, x, y, zoom)
-PUNCH = {A2: (4, 540, 650, 1.42), A4: (4, 540, 1000, 1.32), B4: (4, 540, 1000, 1.35), C1: (4, 470, 1010, 1.5), C2: (4, 600, 900, 1.32), D1: (4, 330, 1290, 1.42),
-         E1: (4, 780, 860, 1.62), E2: (4, 560, 1000, 1.42), E3: (4, 470, 1440, 1.6), F1: (4, 600, 1060, 1.5), F5: (4, 540, 800, 1.36), G5: (4, 540, 1120, 1.4), I1: (4, 540, 1330, 1.7)}
+# punch-in cuts inside the longer verse shots: shot -> [(beat, x, y, zoom), ...]
+PUNCH = {A4: [(4, 540, 1000, 1.25)], B4: [(4, 540, 1000, 1.35)], C1: [(4, 500, 890, 1.28)], C2: [(4, 600, 900, 1.32)], D1: [(2, 330, 1290, 1.42)],
+         D6: [(8, 540, 1140, 1.9), (12, 540, 960, 1.0), (16, 540, 1000, 1.35)], E1: [(4, 780, 860, 1.62)], E2: [(4, 560, 1000, 1.3)], E3: [(4, 470, 1440, 1.6)],
+         F1: [(4, 600, 1000, 1.4)], F5: [(4, 540, 860, 1.36)], G2: [(4, 540, 900, 1.3)], G5: [(4, 540, 1120, 1.4)], I1: [(4, 540, 1330, 1.7)], I4: [(4, 540, 900, 1.25)]}

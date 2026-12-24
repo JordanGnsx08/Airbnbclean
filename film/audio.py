@@ -73,11 +73,11 @@ GAIN = lambda bar: dict(A=.9, B=1., C=1., D=.9)['A']
 for bar in range(0, 85, 2):
     r, ns = CH[chord(bar)]; g = 1.
     if 8 <= bar < 16: g = .75
-    if 26 <= bar < 30: g = .6
+    if 24 <= bar < 26: g = .6
     if bar >= 77: g = 1.25
     n = min(2, 85 - bar); put('pad', pad(ns, n * 4, 700 if bar < 8 else 1500 if 56 <= bar < 68 else 1000 if bar < 77 else 1700), bar * 4, g); put('pad', pad([ns[0] - 12], n * 4, 400), bar * 4, .8 * g)
 for bar in range(85):                                        # sparse piano
-    c = chord(bar); m = MEL[c]; r, ns = CH[c]; b = bar * 4; quiet = 26 <= bar < 29
+    c = chord(bar); m = MEL[c]; r, ns = CH[c]; b = bar * 4; quiet = 24 <= bar < 26
     if quiet: continue
     if bar in range(8, 16) or bar in range(56, 68):
         if bar % 2 == 0: put('piano', piano(m[0], 2), b, .55, -.2); put('piano', piano(m[1], 2), b + 1.5, .45, .2); put('piano', piano(m[2], 2), b + 3, .45, 0)
@@ -107,21 +107,22 @@ def chorus(bar, lvl=1.):                                     # double-time: snar
 def stut(b, n=4, step=.125, f=900):                          # glitch stutters
     t = t_(step * BEAT * .8); x = np.sign(np.sin(2 * np.pi * f * t)) * np.exp(-t * 20) * .4 + filt(R.standard_normal(len(t)), 3000, 'high') * .5
     for i in range(n): put('fx', x * (1 - i / n * .6), b + i * step, .16, .5 * (-1) ** i)
-wind(0, 34, .10); wind(66 + 0, 100, .06); wind(26 * 4, 29 * 4, .55); wind(47 * 4, 49 * 4, .12); wind(68 * 4, 77 * 4, .22)
+wind(0, 34, .10); wind(66 + 0, 100, .06); wind(24 * 4, 26 * 4, .55); wind(47 * 4, 49 * 4, .12); wind(68 * 4, 77 * 4, .22)
 for bar in range(2, 8): verse(bar, 0 if bar < 4 else .8, bar >= 4, .55 if bar < 4 else .9)
 put('fx', noise_sweep(4, 400, 7000), 28, .35); put('fx', crack(40), 31.5, .8); put('fx', boom(), 32, .75)
 for bar in range(8, 16): chorus(bar)
 for b in (32, 40, 41.5, 44, 46, 48, 51.5, 54.5, 56, 58.5, 60): stut(b)
 put('fx', noise_sweep(3, 6000, 400, False), 64, .35)
 for bar in range(16, 22): heart(bar * 4, .9); heart(bar * 4 + 2, .8)
-for i in range(8): put('fx', crack(8 + i * 3, .16), 80 + i, .35 + .05 * i); 
+for i in range(8): put('fx', crack(8 + i * 3, .16), 72 + i, .35 + .05 * i); 
 put('fx', noise_sweep(4, 500, 8000), 84, .3); put('fx', crack(44), 87.5, .8); put('fx', boom(), 88, .7)
-for bar in range(22, 26): chorus(bar, .85) if bar < 25 else verse(bar, .6)
-put('fx', noise_sweep(12, 5200, 160, True), 104, .55)         # the fall
-t = t_(12 * BEAT); put('fx', np.sin(2 * np.pi * np.cumsum(420 * (60 / 420) ** (t / t[-1])) / SR) * np.linspace(.2, 1, len(t)) * .12, 104)
-for i in range(3): put('drums', KICK, 104 + 4 * i, .6)
-put('fx', boom(3.4), 116, 1.25); put('fx', crack(50, .6), 116, .8)
-for b in (120, 122, 124, 126): heart(b, .7)
+for bar in range(22, 24): chorus(bar, .85)
+put('fx', noise_sweep(8, 5200, 160, True), 96, .55)          # the fall
+t = t_(8 * BEAT); put('fx', np.sin(2 * np.pi * np.cumsum(420 * (60 / 420) ** (t / t[-1])) / SR) * np.linspace(.2, 1, len(t)) * .12, 96)
+for i in range(2): put('drums', KICK, 96 + 4 * i, .6)
+put('fx', boom(3.4), 104, 1.25); put('fx', crack(50, .6), 104, .8)     # "touché le FOND"
+for b in (106, 108, 110): heart(b, .7)
+for bar in range(28, 32): verse(bar, .45, bar >= 29, .7)
 for bar in range(32, 40): verse(bar, .7 if bar >= 34 else .5, True, .85)
 for bar in range(40, 44): verse(bar, .55, bar % 2 == 0, .8)
 for i in range(9): put('fx', drip(1100 + 420 * R.random()), 172 + i * .5 + (0 if i % 2 else .25), .16, R.uniform(-.5, .5))
@@ -130,8 +131,8 @@ for bar in (46, 47): verse(bar, .6)
 for b in range(184, 192, 1): put('fx', crack(16, .3), b, .5 if b % 2 == 0 else .25)
 for b in (184, 186, 188, 190): put('fx', boom(1.4), b, .4)
 for bar in range(48, 53): verse(bar, 1.)
-for bar in range(53, 55): heart(bar * 4, 1); heart(bar * 4 + 2, .8)
-put('fx', noise_sweep(3.4, 900, 9500), 220, .28); put('fx', noise_sweep(8, 300, 9000), 216, .35)
+for bar in range(54, 56): heart(bar * 4, 1); heart(bar * 4 + 2, .8)
+put('fx', noise_sweep(3.4, 900, 9500), 212, .28); put('fx', noise_sweep(8, 300, 9000), 216, .35)
 for bar in range(56, 68): chorus(bar, .72 + .028 * (bar - 56))
 for i, b in enumerate(range(224, 272, 8)): put('fx', boom(2), b, .5 + .07 * i); put('fx', crack(20 + 5 * i), b, .4)
 for bar in range(62, 68):
@@ -145,7 +146,9 @@ for bar in range(79, 85): heart(bar * 4, .5)
 for bar in range(81, 85): put('drums', RIM, bar * 4 + 2, .12)
 for i in range(26): put('fx', piano(80 + [0, 4, 7, 11, 12][i % 5], 1.6, .8), 316 + i * .3, .07, R.uniform(-.8, .8))
 put('fx', noise_sweep(11, 500, 7000), 328, .16)
-for n, o in ((56, 0), (63, 0), (68, .02), (72, .04), (75, .06)): put('piano', piano(n, 4), 336 + o, .7, 0)
+for i, b in enumerate((328, 329, 330, 331, 335, 336, 337)):      # J.O.S
+    put('piano', piano(68, 2.4), b, .55, -.1); put('piano', piano(75 if i % 2 else 72, 2.4), b, .5, .1); put('piano', piano(44, 3), b, .5); put('drums', KICK, b, .28)
+for n, o in ((56, 0), (63, 0), (68, .02), (72, .04), (75, .06)): put('piano', piano(n, 4), 337 + o, .6, 0)
 # =================================================== mix
 def verb(x, d, pre=.02):
     n = int(d * SR); t = np.arange(n) / SR; ir = R.standard_normal((n, 2)) * np.exp(-t * 6.2 / d)[:, None]; ir = filt(filt(ir, 5200), 220, 'high'); ir /= np.sqrt((ir ** 2).sum(0)); y = np.stack([fftconvolve(x[:, c], ir[:, c])[:len(x)] for c in (0, 1)], 1); return np.roll(y, int(pre * SR), 0)

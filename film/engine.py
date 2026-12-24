@@ -98,7 +98,7 @@ def xf(path, x=0, y=0, rot=0, sx=1, sy=None):
 
 # ------------------------------------------------------------------ canvas
 LIN, RING, RAYS, WAVE, SOLID = 0, 1, 2, 3, 4
-MAXST = 127
+MAXST = 126     # 126 = lyrics, 127 = cracks
 
 class G:
     def __init__(s, scale=1.0):
