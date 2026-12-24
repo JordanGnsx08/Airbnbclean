@@ -271,7 +271,7 @@ def chorus_push(L, u):
 def chorus_pull(L, u):
     """...then hauls him back along the thread"""
     L.camera(-3.4 * pendulum(L.b, 4), 1.0 + .015 * u, 540, 960); split_walls(L, -7 * pendulum(L.b, 4)); v = step_ease(u, .6); q = np.arange(-1, 6)
-    xa = float(np.interp(v, q, [230, 220, 230, 270, 420, 330, 300])); xb = float(np.interp(v, q, [900, 900, 780, 660, 650, 780, 780])); w = 24 + 30 * math.cos(math.pi * u)
+    xa = float(np.interp(v, q, [230, 220, 230, 260, 300, 270, 260])); xb = float(np.interp(v, q, [900, 900, 790, 700, 760, 800, 800])); w = 24 + 30 * math.cos(math.pi * u)
     ja = figure(L, 'her', xa, 1700, 1080, 1, K(u, [(-1, 'haul'), (0, 'reach'), (1, 'haul'), (2, 'haul'), (3, 'spin'), (4, 'arch'), (5, 'arch')]), wind=w); jb = figure(L, 'him', xb, 1722, 1150, -1, K(u, [(-1, 'recoil'), (0, 'recoil'), (1, 'drawn'), (2, 'drawn'), (3, 'sweep'), (4, 'lunge'), (5, 'lunge')]), wind=w)
     f = clamp(u - math.floor(u)); splash(L, 540, 860, 50 + math.floor(u), f, r=.6 * (math.floor(u) % 2), b=.6 * (1 - math.floor(u) % 2), size=360); ta = .5 + .5 * math.cos(math.pi * (u - 1)); L.thread = hang(ja['handF'], jb['handF'], 70 * (1 - ta), 24 * (1 - ta), L.t); L.jolt = 2.2
 def voice(L, u):
@@ -288,7 +288,7 @@ def voice(L, u):
     L.halo(x0, y0, 130, PAL_W, .5 + .3 * pu); w = 24 * math.sin(L.t * 2.2); L.thread = through((-60, 1830), (150, 1800 - w), (430, 1650), (930, 1560 + w), (1010, 1130), (930, 900 - w), (1140, 700)); L.jolt = 1.8
 def chorus_tug(L, u):
     L.camera(3.6 * pendulum(L.b, 4), 1.0 + .01 * u, 540, 960); split_walls(L, 7 * pendulum(L.b, 4, .1)); v = step_ease(u, .6); q = np.arange(-1, 6)
-    xa = float(np.interp(v, q, [300, 280, 420, 250, 330, 390, 390])); xb = float(np.interp(v, q, [800, 800, 680, 850, 760, 700, 700])); w = 40 * math.cos(math.pi * u)
+    xa = float(np.interp(v, q, [300, 280, 360, 250, 290, 310, 310])); xb = float(np.interp(v, q, [800, 800, 720, 850, 800, 780, 780])); w = 40 * math.cos(math.pi * u)
     ja = figure(L, 'her', xa, 1700, 1080, 1, K(u, [(-1, 'arch'), (0, 'pull'), (1, 'lunge'), (2, 'recoil'), (3, 'guard'), (4, 'push'), (5, 'push')]), wind=w); jb = figure(L, 'him', xb, 1722, 1150, -1, K(u, [(-1, 'lunge'), (0, 'pull'), (1, 'arch'), (2, 'lunge'), (3, 'spin'), (4, 'guard'), (5, 'guard')]), wind=w)
     i = math.floor(u); splash(L, 540, 880, 60 + i, clamp(u - i), r=.6 * (1 - i % 2), b=.6 * (i % 2), size=400); L.thread = hang(ja['handF'], jb['handF'], 30, 14, L.t); L.jolt = 2.4
 
@@ -414,8 +414,8 @@ def taut(L, u):
 def cannot_part(L, u):
     """they stop fighting, walk off, and are held"""
     L.camera(2.2 * pendulum(L.b, 4), 1.0 + .02 * u, 540, 960); L.warp = 58; L.band(-300, -300, 1380, 2300, (.34, .34, 0), (.60, .60, .06)); warm_cold(L, .32, .32); L.blob(540, 900, 460, 1000, .4, .4, 0, .6); hold = smooth(u, 1.75, 2.05); pu = pulse(L.b); st = min(u, 2.0)
-    d = lerp(110, 268, smooth(u, -.3, 2.0)) - 26 * smooth(u, 2.0, 2.35) - 40 * smooth(u, 3, 4); tn = turn(u, 2.7, 1, .4); p = mix(walk(st, .75, 5), 'gone', hold); p = mix(p, 'back', smooth(u, 2.3, 3.0)); L.halo(540, 960, 260 + 300 * hold * pu, PAL_V, .5 + .3 * hold); splash(L, 540, 960, 120, clamp((u - 2) / 1.3), r=.8, b=.8, size=520, n=12) if u > 2 else None
-    ja = figure(L, 'her', 540 - d, 1690, 1120, -1, P(p, armB=(lerp(-20, -66, hold), 2)), vio=.72, turnhead=tn, wind=12); jb = figure(L, 'him', 540 + d, 1700, 1180, 1, P(p, armB=(lerp(-20, -66, hold), 2)), vio=.72, turnhead=tn, wind=12)
+    d = lerp(110, 278, smooth(u, -.3, 2.0)) - 14 * smooth(u, 2.0, 2.35) - 26 * smooth(u, 3, 4); tn = turn(u, 2.7, 1, .4); p = mix(walk(st, .75, 5), 'gone', hold); p = mix(p, 'back', smooth(u, 2.3, 3.0)); L.halo(540, 960, 260 + 300 * hold * pu, PAL_V, .5 + .3 * hold); splash(L, 540, 960, 120, clamp((u - 2) / 1.3), r=.8, b=.8, size=520, n=12) if u > 2 else None
+    ja = figure(L, 'her', 540 - d, 1690, 1120, -1, P(p, armB=(lerp(-14, -22, hold), 2)), vio=.72, turnhead=tn, wind=12); jb = figure(L, 'him', 540 + d, 1700, 1180, 1, P(p, armB=(lerp(-14, -22, hold), 2)), vio=.72, turnhead=tn, wind=12)
     L.thread = hang(ja['handB'], jb['handB'], 120 * (1 - hold) + 30 * smooth(u, 2.6, 3.6), 12 * (1 - hold), L.t); L.jolt = 1 + 2.4 * hold; L.thread_w = 1 + .4 * hold
 def palms(L, u):
     """palm to palm, as against a mirror"""
