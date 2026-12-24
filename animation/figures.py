@@ -5,6 +5,7 @@ from engine import *
 
 HER = (1.0, 0.0, 0.0)     # carries warmth
 HIM = (0.0, 1.0, 0.0)     # carries cold
+STYLE = 1                 # 1: long hair & dress / scarf & long coat   2: bob & short coat / hoodie
 
 def rot(v, deg):
     a = math.radians(deg); c, s = math.cos(a), math.sin(a)
@@ -70,6 +71,12 @@ SKULL = [(-.385, .16), (-.460, -.06), (-.430, -.28), (-.300, -.44), (-.130, -.50
 def head_path(neck=True):
     return curve(FACE + (NECKF + NECKB if neck else [(.02, .30), (-.2, .30)]) + SKULL, True, .92)
 def hair_cap(kind, w=0, t=0):
+    if STYLE == 2 and kind == 'her':                     # chin-length bob with a fringe
+        return curve([(.385, -.20), (.36, -.40), (.22, -.53), (.0, -.585), (-.26, -.55), (-.47, -.38), (-.555, -.08), (-.575, .20), (-.56, .43),
+                      (-.38, .475), (-.17, .45), (-.03, .43), (-.045, .22), (-.02, .02), (.04, -.13), (.16, -.185), (.28, -.175)], True)
+    if STYLE == 2:                                        # loose, longish waves
+        return curve([(.40, -.20), (.47, -.30), (.44, -.46), (.30, -.585), (.08, -.65), (-.18, -.63), (-.42, -.52), (-.56, -.28), (-.54, .00), (-.48, .18), (-.43, .31),
+                      (-.31, .31), (-.21, .24), (-.165, .12), (-.13, .01), (-.075, .09), (-.05, -.06), (.05, -.17), (.18, -.215), (.30, -.14)], True)
     if kind == 'her':
         return curve([(.36, -.33), (.24, -.50), (.02, -.575), (-.24, -.54), (-.44, -.38), (-.525, -.10), (-.50, .20), (-.40, .42),
                       (-.24, .40), (-.13, .16), (-.06, -.04), (.08, -.20), (.24, -.27)], True)
@@ -155,20 +162,21 @@ def figure(L, kind, x, y, h, flip=1, pose='stand', tone=None, dens=1.0, t=None, 
     # garment
     sway = lambda i: 9 * math.sin(t * 2.7 + i * 1.7)
     if her:
-        sh1, sh2 = lerp(kF, aF, .38), lerp(kB, aB, .38); fr, bk = (sh1, sh2) if sh1[0] > sh2[0] else (sh2, sh1)
+        lk = .38 if STYLE == 1 else -.02; sh1, sh2 = lerp(kF, aF, lk), lerp(kB, aB, lk); fr, bk = (sh1, sh2) if sh1[0] > sh2[0] else (sh2, sh1)
         hy = max(fr[1], bk[1]); hf = V(fr[0] + 48, lerp(fr[1], hy, .4) + 6); hb = V(bk[0] - 60 - wind, lerp(bk[1], hy, .4) - abs(wind) * .15)
         hem = [lerp(hf, hb, u) + V(sway(i), 14 * math.sin(i * 2.2 + t * 2) + 12 * math.sin(math.pi * u)) for i, u in enumerate(np.linspace(0, 1, 7))]
         gar = curve([tp(44, -165), tp(56, -40), lerp(tp(60, 0), hf, .5) + V(12, 0)] + hem +
                     [lerp(tp(-62, 0), hb, .5) + V(-14 - wind * .25, 0), tp(-60, -40), tp(-48, -168)], True)
     else:
-        q1, q2 = lerp(hipF, kF, .98), lerp(hipB, kB, .98); fr, bk = (q1, q2) if q1[0] > q2[0] else (q2, q1)
-        hf = fr + V(50, 0); hb = bk + V(-62 - wind * 1.1, 6 - abs(wind) * .3)
+        lk = .98 if STYLE == 1 else .34; q1, q2 = lerp(hipF, kF, lk), lerp(hipB, kB, lk); fr, bk = (q1, q2) if q1[0] > q2[0] else (q2, q1)
+        ws = wind if STYLE == 1 else wind * .15
+        hf = fr + V(50, 0); hb = bk + V(-62 - ws * 1.1, 6 - abs(ws) * .3)
         mid = lerp(hf, hb, .5) + V(0, -34)
         gar = curve([tp(52, -170), tp(62, -30), lerp(tp(62, 0), hf, .6) + V(8, 0), hf + V(sway(0) * .4, 8), hf + V(-26, 16), mid,
                      hb + V(30, 14), hb + V(sway(2), 4), lerp(tp(-68, 0), hb, .55) + V(-10, 0), tp(-66, -40), tp(-56, -170)], True)
     # long hair
     hairs = []
-    if her:
+    if her and STYLE == 1:
         tw = 1 if turnhead > 0 else -1; r0 = hc + rot((-34 * tw, 10), hrot); wh = wind if tw > 0 else -14 - wind * .15
         for i, (o, ln, w0) in enumerate([(-10, 235, 26), (8, 262, 24), (22, 205, 20)]):
             p = [r0 + rot((o * .6, -20), hrot)]
@@ -177,7 +185,9 @@ def figure(L, kind, x, y, h, flip=1, pose='stand', tone=None, dens=1.0, t=None, 
                 p.append(r0 + V(-14 * u * tw - o * .5 - wh * 2.4 * u ** 1.4 + 9 * math.sin(t * 2.4 - j * 1.1 + i), ln * u * (1 - min(.45, abs(wh) / 260) * u)))
             hairs.append(ribbon(p, [w0, w0 * 1.15, w0 * .9, w0 * .55, 2], 7))
     scarf = None
-    if not her:
+    if STYLE == 2 and not her:                            # the hood, thrown back
+        scarf = curve([neck + V(24, 0), neck + V(-8, -22), neck + V(-52, -34), neck + V(-88, 2), neck + V(-80, 52), neck + V(-34, 66), neck + V(18, 34)], True)
+    elif STYLE == 1 and not her:
         n0 = neck + V(-14, 6)
         scarf = ribbon([n0] + [n0 + V(-8 - 5 * j - wind * .30 * j ** 1.25 + 5 * math.sin(t * 3 - j), 36 * j * (1 - min(.4, abs(wind) / 150)) + 5 * math.sin(t * 2.6 - j * 1.2)) for j in range(1, 5)], [15, 15, 17, 19, 17], 6)
     if arm_only:
@@ -191,7 +201,7 @@ def figure(L, kind, x, y, h, flip=1, pose='stand', tone=None, dens=1.0, t=None, 
     if flat: skin = cloth = legs = hairp = tonefill(.95, .75)
     else:
         skin = tonefill(.36 + .4 * L.night, .40 + .4 * L.night, dk * .2); cloth = tonefill(.98, .74, dk); legs = tonefill(.62, .66, dk + (.06 if not her else 0)); hairp = tonefill(.95, .85, dk + .20)
-        if her: legs = tonefill(.42, .50, .02)
+        if her: legs = tonefill(.42, .50, .02 if STYLE == 1 else .30)
     if shadow:
         L.blob(10, 8, 250, 30, *(C[:2] * .5), .16, shadow * .9, c=L.form, hard=.0)
     f = L.form
@@ -202,9 +212,10 @@ def figure(L, kind, x, y, h, flip=1, pose='stand', tone=None, dens=1.0, t=None, 
     f.drawPath(head, skin)
     f.drawPath(torso, cloth); f.drawPath(gar, cloth)
     for p in hairs[2:]: f.drawPath(p, hairp)
+    if STYLE == 2 and her: f.drawPath(ribbon([tp(-57, -128), tp(0, -118), tp(50, -128)], [11, 13, 11], 6), tonefill(.55, .5, dk + .30))   # belt
     f.drawPath(cap, hairp)
     f.drawPath(aFp, cloth if not her else tonefill(.50 + .3 * L.night, .46 + .3 * L.night, dk * .3)); f.drawPath(hF, skin)
-    if scarf:
+    if scarf and STYLE == 1:
         f.drawPath(ribbon([neck + V(-24, 4), neck + V(0, 14), neck + V(26, 2)], [13, 16, 12], 6), tonefill(.66, .5, .02))
     # wet hem: pigment runs into the paper
     for i in range(3): L.blob(float(lerp(hb, hf, .2 + .3 * i)[0]), float(hb[1]) + 26 + 16 * (i % 2), 58, 60, *(C[:2] * .55 * dens), 0, .45, c=L.wash)
@@ -241,11 +252,12 @@ def figure(L, kind, x, y, h, flip=1, pose='stand', tone=None, dens=1.0, t=None, 
     L.restore()
     return J
 
-def profile(L, kind, x, y, hh, flip=1, vio=0, wind=20, eye=0.0, dens=1.0, tilt=0, ink=1.0, bust=True, lit=None):
+def profile(L, kind, x, y, hh, flip=1, vio=0, wind=20, eye=0.0, dens=1.0, tilt=0, ink=1.0, bust=True, lit=None, tone=None):
     """Large face in profile. hh = head height px. eye: 0 closed, 1 open."""
     t = L.t; her = kind == 'her'; C = np.array(HER if her else HIM, float)
     C = np.array([max(C[0], vio * C[1]), max(C[1], vio * C[0]), 0])
     dk = .02 if her else .08
+    if tone is not None: C = np.array(tone, float); dk = float(C[2])
     L.save(); L.translate(x, y); L.rotate(tilt * flip); L.scale(hh * flip, hh)
     f, I = L.form, L.ink; w = 3.0 / hh
     hp = head_path()
@@ -261,7 +273,7 @@ def profile(L, kind, x, y, hh, flip=1, vio=0, wind=20, eye=0.0, dens=1.0, tilt=0
     f.restore()
     hc_ = (*(C[:2] * .95 * dens), dk + .22)
     strands = []
-    if her:
+    if her and STYLE == 1:
         for i in range(8):
             o = i / 7; x0 = -.12 - .33 * o; y0 = -.05 + .22 * o
             p = [(x0 + .06, y0 - .2), (x0, y0)]
@@ -272,12 +284,18 @@ def profile(L, kind, x, y, hh, flip=1, vio=0, wind=20, eye=0.0, dens=1.0, tilt=0
             f.drawPath(r, fill(*hc_[:2], hc_[2] * (.75 + .25 * (i % 2)), 1))
             if i % 1 == 0: I.drawPath(curve([(a - .02, b_) for a, b_ in p[1:]]), pen(w * .55, .45 * ink))
     cap = hair_cap(kind); f.drawPath(cap, fill(*hc_))
+    if STYLE == 2:                                        # combed strokes inside the hair
+        f.save(); f.clipPath(cap, skia.ClipOp.kIntersect, True)
+        for i in range(9):
+            q = i / 8; r = ribbon([(.30 - .75 * q, -.50 + .10 * q), (-.02 - .42 * q, -.34 + .16 * q), (-.12 - .36 * q, .02 + .05 * q), (-.10 - .38 * q, .46)], [.004, .022, .026, .008], 8)
+            f.drawPath(r, fill(*(C[:2] * (.88 if i % 2 else 1) * dens), dk + (.17 if i % 2 else .29)))
+        f.restore()
     if not her:
         for i in range(9):
             a = -2.75 + i * .27; p0 = (.0 + .42 * math.cos(a), -.10 + .44 * math.sin(a))
             r = ribbon([p0, (p0[0] + .10 + .02 * math.sin(t * 2 + i), p0[1] - .10), (p0[0] + .20 + .03 * math.sin(t * 2.2 + i), p0[1] - .075)], [.055, .04, .004], 6)
             f.drawPath(r, fill(*hc_)); I.drawPath(r, pen(w * .5, .35 * ink))
-        f.drawPath(curve([(-.30, .62), (-.05, .74), (.16, .60), (.24, .74), (.10, .95), (-.2, .98), (-.40, .82)], True), fill(*(C[:2] * .75 * dens), dk))
+        f.drawPath(curve([(-.26, .56), (-.62, .50), (-.86, .72), (-.84, 1.05), (-.40, 1.12), (.02, 1.0), (.16, .80)], True) if STYLE == 2 else curve([(-.30, .62), (-.05, .74), (.16, .60), (.24, .74), (.10, .95), (-.2, .98), (-.40, .82)], True), fill(*(C[:2] * .75 * dens), dk))
     # ink
     for q_ in [hp, cap] + strands + ([B] if bust else []): occlude(L, q_, .35 if q_ is hp or (bust and q_ is B) else 0, .55)
     I.save(); I.translate(.006, -.004)
@@ -371,6 +389,15 @@ def loose_petals(L, seed, n, x, y, spread, t, c=(.7, 0, .02), size=34, vy=170, u
         if t < t0 * .9: continue
         p, _ = petal(px, py, g.uniform(0, 360) + 90 * q * g.uniform(-1, 1), size * g.uniform(.7, 1.2), size * .6 * abs(math.cos(q * 2.2 + i)) + 4, .3)
         L.form.drawPath(p, fill(*c, a)); L.ink.drawPath(p, pen(1.4, .6 * a))
+_FONT = None
+def letter_path(ch, s):
+    """outline of one letter, centred on 0,0, cap height = s"""
+    global _FONT
+    if _FONT is None:
+        import os
+        _FONT = skia.Typeface.MakeFromFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'cormorant-garamond-latin-600-italic.woff')); assert _FONT, 'font not found'
+    ft = skia.Font(_FONT, s / .63); p = ft.getPath(ft.unicharToGlyph(ord(ch))); b = p.getBounds()
+    p.offset(-b.centerX(), -b.centerY()); return p
 def glyph(seed, s=1.0):
     """an invented, unreadable luminous letterform: a few calligraphic strokes"""
     g = rng(seed); out = []

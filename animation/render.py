@@ -1,18 +1,19 @@
-"""Render the film.  python render.py out.mp4 [--audio audio.wav] [--jobs 4]
+"""Render a film.  FILM=red_thread|best_enemy python render.py out.mp4 [--audio audio.wav] [--jobs 4]
    python render.py --stills dir beat beat ...   (contact frames for checking)"""
 import sys, os, subprocess, argparse, math
 from multiprocessing import Pool
 import numpy as np, cv2
 import engine as E
 from engine import *
-from scenes import SHOTS
+import importlib
+SHOTS = importlib.import_module({'red_thread': 'scenes', 'best_enemy': 'scenes_enemy'}[os.environ.get('FILM', 'red_thread')]).SHOTS
 
 STARTS = [s[0] * 4.0 for s in SHOTS] + [BARS * 4.0]
 def run(i, t, dev=True):
     L = E.Layers(t); SHOTS[i][1](L, L.b - STARTS[i])
     return L, (E.develop(L) if dev else None)
 def window(kind, ln):
-    return (-.5 * ln, .5 * ln) if kind.startswith(('swing', 'shake')) else (-.2 * ln, .8 * ln)
+    return (-.5 * ln, .5 * ln) if kind.startswith(('swing', 'shake', 'coin')) else (-.2 * ln, .8 * ln)
 def frame(n):
     t = n / FPS; b = t / BEAT + 1e-6
     i = max(k for k in range(len(SHOTS)) if STARTS[k] <= b)
@@ -25,6 +26,7 @@ def frame(n):
         j, k = tr; A, ia = run(j - 1, t); B, ib = run(j, t); kd = SHOTS[j][2]
         if kd == 'swing': img = tr_swing(ia, ib, k, 1)
         elif kd == 'swing-': img = tr_swing(ia, ib, k, -1)
+        elif kd == 'coin': img = tr_coin(ia, ib, k)
         elif kd == 'tear': img = tr_tear(ia, ib, k)
         elif kd == 'shake': img = tr_shake(ia, ib, k)
         else: img = tr_bleed(ia, ib, k, {'bleed': (.42, .20, .55), 'bleed_light': (.95, .55, .45), 'bleed_cold': (.08, .38, .50)}[kd])

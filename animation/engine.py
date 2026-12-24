@@ -249,9 +249,10 @@ def _comp(Wd, We, F, Fb, Fe, I, G, paper, cloud, cloud2, line, vig, night, stren
                 out[y, x, k] = min(1., max(0., day)) * 255 + .5
 
 _NK = -np.log(np.array([[.60, .50, .52], [.70, .58, .55]], np.float32)); _NL = np.array([[.62, .50, .56], [.66, .56, .58]], np.float32)
+UNION = ([0, 13, 17, 19.4, 20.5, 21.2, 23, 25, 27, 29, 33], [.12, .16, .25, .45, .75, .45, .55, .75, .92, 1, 1])
 def union(bar):
     """how far the two pigments agree to become violet: muddy at first, luminous at the climax"""
-    return float(np.interp(bar, [0, 13, 17, 19.4, 20.5, 21.2, 23, 25, 27, 29, 33], [.12, .16, .25, .45, .75, .45, .55, .75, .92, 1, 1]))
+    return float(np.interp(bar, *UNION))
 def develop(L):
     """Turn painted densities into a finished watercolour frame (uint8 RGB)."""
     for q in L._sf: q.flushAndSubmit() if hasattr(q, 'flushAndSubmit') else None
@@ -371,3 +372,15 @@ def tr_shake(a, b, k):
     src = a if k < .5 else b
     o = cv2.remap(src, (GX + dx).astype(np.float32), GY, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     return _hblur(o, amp * .55)
+def tr_coin(a, b, k):
+    """coin flip: the picture turns over about its horizontal axis and shows its other face"""
+    e = smooth(k); th = math.pi * e; c = math.cos(th); src = a if c > 0 else b; c = max(abs(c), .012); s = math.sin(th)
+    hh = H / 2 * c; tp = 1 - .30 * s * (1 if e < .5 else -1); bt = 2 - tp; z = 1 - .10 * s
+    q = np.float32([[540 - 540 * tp * z, 960 - hh * z], [540 + 540 * tp * z, 960 - hh * z], [540 + 540 * bt * z, 960 + hh * z], [540 - 540 * bt * z, 960 + hh * z]])
+    M = cv2.getPerspectiveTransform(np.float32([[0, 0], [W, 0], [W, H], [0, H]]), q)
+    m = cv2.warpPerspective(np.full((H, W), 255, np.uint8), M, (W, H), flags=cv2.INTER_LINEAR).astype(np.float32)[..., None] / 255
+    im = cv2.warpPerspective(src, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) * (1 - .35 * s)
+    bg = np.array(NIGHT, np.float32) * 255 * (1 + .25 * N['cloud'][..., None])
+    rim = np.exp(-((np.abs(GY - 960) - hh * z) / (5 + 12 * s)) ** 2)[..., None] * s * np.array([235, 190, 170], np.float32)   # the milled edge catches light
+    o = np.clip(im * m + bg * (1 - m) + rim, 0, 255).astype(np.uint8)
+    return cv2.blur(o, (1, int(1 + 26 * s))) if s > .2 else o

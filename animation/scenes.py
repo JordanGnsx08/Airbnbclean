@@ -181,7 +181,7 @@ def calendar(L, u):
     L.restore()
     a, b = ja['handF'], jb['handF']
     L.thread = resample(np.vstack([spline([a, (70, 1050), (110, 560), lft], 10), [hook], [rgt], spline([rgt, (980, 560), (1020, 1050), b], 10)]), 120)
-def clock(L, u, sp):
+def clock(L, u, sp, c=(.10, .22, .62)):
     """a clock with no numerals, running backwards"""
     cx, cy, r = 540, 900, 470; I = L.ink
     for q, w, a in ((r, 3, .8), (r - 16, 1.4, .6), (r * .62, 1.2, .35)): I.drawCircle(cx, cy, q, pen(w, a))
@@ -190,7 +190,7 @@ def clock(L, u, sp):
     for ln, w, k in ((r * .82, 10, 1), (r * .54, 15, 1 / 12)):
         for tr in range(6):
             a = -sp * k + tr * .10 * (1 if k == 1 else .2); p = ribbon([(cx - 40 * math.cos(a), cy - 40 * math.sin(a)), (cx + ln * .5 * math.cos(a), cy + ln * .5 * math.sin(a)), (cx + ln * math.cos(a), cy + ln * math.sin(a))], [w * .6, w, 1.5], 6)
-            L.form.drawPath(p, fill(.10, .22, .62, .85 if tr == 0 else .22 * (1 - tr / 6)))
+            L.form.drawPath(p, fill(*c, .85 if tr == 0 else .22 * (1 - tr / 6)))
             if tr == 0: I.drawPath(p, pen(2, .9))
     for i in range(3):                                      # whirl of wet brush marks
         a0 = -sp * .5 + i * 2.1; pts = [(cx + (r + 60 + 26 * i) * math.cos(a0 + j * .28), cy + (r + 60 + 26 * i) * math.sin(a0 + j * .28)) for j in range(6)]
